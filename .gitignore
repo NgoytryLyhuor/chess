@@ -1,0 +1,18 @@
+# local machine files
+__pycache__/
+*.py[cod]
+*.log
+
+# the engine binary is downloaded by setup.ps1 (too big for git)
+engine/*.exe
+engine/*.zip
+engine/tmp/
+
+# generated from the system font at first run
+assets/pieces/*.png
+assets/preview.png
+assets/screenshot.png
+
+# your games and settings stay on your machine
+games/*.pgn
+data/profile.json
