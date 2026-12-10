@@ -6,11 +6,8 @@ Run with:  python -m app.main     (from the project folder)
 from __future__ import annotations
 
 import datetime
-import math
 import queue
 import random
-import sys
-from pathlib import Path
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -21,179 +18,16 @@ import chess.pgn
 from app import coach, pieces, theme
 from app.bots import BOTS, DEFAULT_INDEX, label as bot_label, profile as bot_profile
 from app.engine import Worker, eval_text, win_percent
-
-ROOT = Path(__file__).resolve().parent.parent
-ENGINE_PATH = ROOT / "engine" / "stockfish.exe"
-
-
-def blend(colour_a: str, colour_b: str, t: float) -> str:
-    """Mix two #rrggbb colours. t=0 -> a, t=1 -> b."""
-    a = tuple(int(colour_a[i : i + 2], 16) for i in (1, 3, 5))
-    b = tuple(int(colour_b[i : i + 2], 16) for i in (1, 3, 5))
-    mix = tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
-    return "#%02x%02x%02x" % mix
-
-
-class BoardView(tk.Canvas):
-    def __init__(self, master, size: int = theme.BOARD_PX, on_click=None):
-        super().__init__(
-            master, width=size, height=size, bg=theme.BG,
-            highlightthickness=0, bd=0, cursor="hand2",
-        )
-        self.size = size
-        self.sq = size // 8
-        self.images = pieces.load(self.sq, master=master)
-        self.board = chess.Board()
-        self.flipped = False
-        self.selected: int | None = None
-        self.targets: list[int] = []
-        self.last_move: chess.Move | None = None
-        self.arrow: tuple[int, int, str] | None = None
-        self.theme_name = "Green"
-        self.on_click = on_click
-        self.bind("<Button-1>", self._clicked)
-
-    # ---- coordinates -------------------------------------------------
-    @property
-    def colours(self) -> dict:
-        return theme.BOARD_THEMES.get(self.theme_name, theme.BOARD_THEMES["Green"])
-
-    def xy(self, square: int) -> tuple[float, float]:
-        file = chess.square_file(square)
-        rank = chess.square_rank(square)
-        if self.flipped:
-            file, rank = 7 - file, 7 - rank
-        return file * self.sq, (7 - rank) * self.sq
-
-    def square_at(self, x: int, y: int) -> int | None:
-        col, row = int(x // self.sq), int(y // self.sq)
-        if not (0 <= col < 8 and 0 <= row < 8):
-            return None
-        if self.flipped:
-            return chess.square(7 - col, row)
-        return chess.square(col, 7 - row)
-
-    # ---- events ------------------------------------------------------
-    def _clicked(self, event) -> None:
-        square = self.square_at(event.x, event.y)
-        if square is not None and self.on_click:
-            self.on_click(square)
-
-    # ---- drawing -----------------------------------------------------
-    def redraw(self) -> None:
-        self.delete("all")
-        light, dark = self.colours["light"], self.colours["dark"]
-        last = self.last_move
-        for col in range(8):
-            for row in range(8):
-                base = light if (col + row) % 2 == 0 else dark
-                fill = base
-                square = self.square_at(col * self.sq + 1, row * self.sq + 1)
-                if last and square in (last.from_square, last.to_square):
-                    fill = blend("#f6f669", base, 0.45)
-                if square == self.selected:
-                    fill = blend("#f6f669", base, 0.7)
-                self.create_rectangle(
-                    col * self.sq, row * self.sq,
-                    (col + 1) * self.sq, (row + 1) * self.sq,
-                    fill=fill, outline="",
-                )
-
-        # coordinates
-        for col in range(8):
-            base = light if (col + 7) % 2 == 0 else dark
-            fg = dark if base == light else light
-            square = self.square_at(col * self.sq + 1, 7 * self.sq + 1)
-            self.create_text(
-                col * self.sq + self.sq - 5, 8 * self.sq - 3,
-                text="abcdefgh"[chess.square_file(square)],
-                anchor="se", fill=fg, font=("Segoe UI", 8, "bold"),
-            )
-        for row in range(8):
-            base = light if row % 2 == 0 else dark
-            fg = dark if base == light else light
-            square = self.square_at(1, row * self.sq + 1)
-            self.create_text(
-                3, row * self.sq + 3,
-                text=str(chess.square_rank(square) + 1),
-                anchor="nw", fill=fg, font=("Segoe UI", 8, "bold"),
-            )
-
-        if self.board.is_check():
-            king = self.board.king(self.board.turn)
-            if king is not None:
-                x, y = self.xy(king)
-                self.create_oval(
-                    x + 2, y + 2, x + self.sq - 2, y + self.sq - 2,
-                    outline="#ff4d4d", width=4,
-                )
-
-        for square, piece in self.board.piece_map().items():
-            x, y = self.xy(square)
-            self.create_image(
-                x + self.sq / 2, y + self.sq / 2,
-                image=self.images[pieces.key(piece)],
-            )
-
-        for square in self.targets:
-            x, y = self.xy(square)
-            if self.board.piece_at(square):
-                self.create_oval(
-                    x + 4, y + 4, x + self.sq - 4, y + self.sq - 4,
-                    outline="#303030", width=4,
-                )
-            else:
-                r = self.sq * 0.14
-                self.create_oval(
-                    x + self.sq / 2 - r, y + self.sq / 2 - r,
-                    x + self.sq / 2 + r, y + self.sq / 2 + r,
-                    fill="#303030", outline="",
-                )
-
-        if self.arrow:
-            self._arrow(*self.arrow)
-
-    def _arrow(self, frm: int, to: int, colour: str) -> None:
-        x1, y1 = self.xy(frm)
-        x2, y2 = self.xy(to)
-        x1 += self.sq / 2
-        y1 += self.sq / 2
-        x2 += self.sq / 2
-        y2 += self.sq / 2
-        dx, dy = x2 - x1, y2 - y1
-        length = math.hypot(dx, dy) or 1
-        ux, uy = dx / length, dy / length
-        x2 -= ux * self.sq * 0.35
-        y2 -= uy * self.sq * 0.35
-        width = max(4, int(self.sq * 0.10))
-        self.create_line(x1, y1, x2, y2, fill=colour, width=width, capstyle="round")
-        size = self.sq * 0.32
-        px, py = -uy, ux
-        tip = (x2 + ux * size * 0.8, y2 + uy * size * 0.8)
-        self.create_polygon(
-            tip[0], tip[1],
-            x2 + px * size * 0.5, y2 + py * size * 0.5,
-            x2 - px * size * 0.5, y2 - py * size * 0.5,
-            fill=colour, outline=colour,
-        )
-
-    def show(self, board: chess.Board, last_move=None) -> None:
-        self.board = board
-        self.last_move = last_move
-        self.redraw()
-
-
-def flat_button(parent, text, command, accent: bool = False, **kwargs):
-    options = dict(
-        text=text, command=command, font=theme.FONT_B, relief="flat", bd=0,
-        padx=12, pady=6, cursor="hand2",
-        bg=theme.ACCENT if accent else theme.PANEL_2,
-        fg="#ffffff" if accent else theme.TEXT,
-        activebackground=theme.ACCENT_DARK if accent else theme.BORDER,
-        activeforeground="#ffffff" if accent else theme.TEXT,
-    )
-    options.update(kwargs)
-    return tk.Button(parent, **options)
+from app.learn import LessonWindow
+from app.openings import OpeningBook
+from app.paths import ENGINE_PATH, GAMES_DIR
+from app.profile import DEFAULT_SETTINGS, Profile
+from app.puzzles import PuzzleWindow, save_mistakes
+from app.review import ReviewWindow
+from app.settings import SettingsWindow
+from app.sound import play as play_sound
+from app.stats import StatsWindow
+from app.ui import BoardView, flat_button
 
 
 class App:
@@ -202,6 +36,21 @@ class App:
         root.title("Offline Chess")
         root.configure(bg=theme.BG)
         root.minsize(1000, 700)
+
+        self.profile = Profile()
+        self.board_theme = self.profile.setting(
+            "board_theme", DEFAULT_SETTINGS["board_theme"]
+        )
+        self.coach_enabled = bool(
+            self.profile.setting("coach", DEFAULT_SETTINGS["coach"])
+        )
+        self.sound_enabled = bool(
+            self.profile.setting("sound", DEFAULT_SETTINGS["sound"])
+        )
+        self.show_eval = bool(
+            self.profile.setting("show_eval", DEFAULT_SETTINGS["show_eval"])
+        )
+        self.openings = OpeningBook()
 
         self.board = chess.Board()
         self.human = chess.WHITE
@@ -218,6 +67,9 @@ class App:
         self.rng = random.Random()
         self.engine_missing = False
         self._error_shown = False
+        self.recorded = True
+        self.final_result = ""
+        self.window_refs: dict[str, tk.Toplevel] = {}
 
         self.worker = Worker(ENGINE_PATH)
         self.worker.name = "Stockfish"
@@ -253,8 +105,12 @@ class App:
             highlightthickness=0,
         )
         self.evalbar.pack(side="left", padx=(0, 8))
-        self.board_view = BoardView(left, on_click=self.on_square)
+        self.board_view = BoardView(
+            left, on_click=self.on_square, theme_name=self.board_theme
+        )
         self.board_view.pack(side="left")
+        if not self.show_eval:
+            self.evalbar.pack_forget()
 
         right = tk.Frame(body, bg=theme.PANEL, width=390)
         right.pack(side="left", fill="both", expand=True, padx=(14, 0))
@@ -311,8 +167,14 @@ class App:
         )
         self.status.pack(fill="x", padx=14, pady=(6, 0))
 
+        self.opening_label = tk.Label(
+            right, text="", bg=theme.PANEL, fg=theme.MUTED,
+            font=theme.FONT_SM, anchor="w", justify="left", wraplength=350,
+        )
+        self.opening_label.pack(fill="x", padx=14, pady=(0, 4))
+
         evalrow = tk.Frame(right, bg=theme.PANEL)
-        evalrow.pack(fill="x", padx=14, pady=(0, 8))
+        evalrow.pack(fill="x", padx=14, pady=(0, 6))
         self.eval_label = tk.Label(
             evalrow, text="0.0", bg=theme.PANEL, fg=theme.MUTED, font=theme.FONT_MONO,
         )
@@ -327,7 +189,7 @@ class App:
         tk.Label(coach_frame, text="Coach", bg=theme.PANEL, fg=theme.TEXT,
                  font=theme.FONT_B).pack(anchor="w")
         self.coach_text = tk.Text(
-            coach_frame, height=8, bg=theme.PANEL_2, fg=theme.TEXT,
+            coach_frame, height=7, bg=theme.PANEL_2, fg=theme.TEXT,
             font=theme.FONT_SM, relief="flat", wrap="word", padx=8, pady=6,
             insertbackground=theme.TEXT, state="disabled",
         )
@@ -339,20 +201,34 @@ class App:
         self.coach_text.tag_configure("info", foreground=theme.MUTED)
 
         buttons = tk.Frame(right, bg=theme.PANEL)
-        buttons.pack(fill="x", padx=14, pady=8)
+        buttons.pack(fill="x", padx=14, pady=(8, 4))
         flat_button(buttons, "Hint", self.hint).pack(side="left")
         flat_button(buttons, "Undo", self.undo).pack(side="left", padx=6)
         flat_button(buttons, "Resign", self.resign).pack(side="left")
 
+        study = tk.Frame(right, bg=theme.PANEL)
+        study.pack(fill="x", padx=14, pady=(0, 8))
+        flat_button(study, "Review", self.open_review, padx=8, pady=4).pack(side="left")
+        flat_button(study, "Lessons", self.open_lessons, padx=8, pady=4).pack(side="left", padx=4)
+        flat_button(study, "Puzzles", self.open_puzzles, padx=8, pady=4).pack(side="left")
+        flat_button(study, "Stats", self.open_stats, padx=8, pady=4).pack(side="left", padx=4)
+        flat_button(study, "Settings", self.open_settings, padx=8, pady=4).pack(side="left")
+
         tk.Label(right, text="Moves", bg=theme.PANEL, fg=theme.TEXT,
                  font=theme.FONT_B).pack(anchor="w", padx=14)
         self.moves_text = tk.Text(
-            right, height=6, bg=theme.PANEL_2, fg=theme.TEXT, font=theme.FONT_MONO,
+            right, height=5, bg=theme.PANEL_2, fg=theme.TEXT, font=theme.FONT_MONO,
             relief="flat", wrap="none", padx=8, pady=6, state="disabled",
         )
         self.moves_text.pack(fill="x", padx=14, pady=(2, 14))
 
-        self.evalbar.bind("<Configure>", lambda _e: self.update_eval_bar(self.evals.get(len(self.board.move_stack))))
+        self.evalbar.bind(
+            "<Configure>",
+            lambda _e: self.update_eval_bar(
+                self.evals.get(len(self.board.move_stack))
+            ),
+        )
+        self._refresh_coach_state()
 
     # ------------------------------------------------------------ helpers
     def poll(self) -> None:
@@ -395,6 +271,12 @@ class App:
         self.coach_text.delete("1.0", "end")
         self.coach_text.config(state="disabled")
 
+    def _refresh_coach_state(self) -> None:
+        self.coach_state.config(
+            text="coach on" if self.coach_enabled else "coach off",
+            fg=theme.MUTED,
+        )
+
     def render_moves(self) -> None:
         self.moves_text.config(state="normal")
         self.moves_text.delete("1.0", "end")
@@ -428,6 +310,12 @@ class App:
         self.board_view.last_move = self.last_move
         self.board_view.redraw()
 
+    def update_opening(self) -> None:
+        self.opening_label.config(text=self.openings.label(self.moves_san))
+
+    def _play(self, event: str) -> None:
+        play_sound(event, self.sound_enabled)
+
     # -------------------------------------------------------------- game
     def new_game(self) -> None:
         self.generation += 1
@@ -440,12 +328,17 @@ class App:
         self.moves_san = []
         self.evals = {}
         self.commented = set()
+        self.recorded = False
+        self.final_result = ""
         self.human = chess.WHITE if self.side_var.get() == "White" else chess.BLACK
         self.board_view.flipped = self.human == chess.BLACK
         self.board_view.arrow = None
+        self.board_view.theme_name = self.board_theme
         self.clear_coach()
         self.update_eval_bar(None)
         self.render_moves()
+        self.update_opening()
+        self._refresh_coach_state()
         self.refresh()
 
         if self.human == chess.WHITE:
@@ -530,8 +423,17 @@ class App:
     def push(self, move: chess.Move) -> None:
         if self.game_over or move not in self.board.legal_moves:
             return
+        capture = self.board.is_capture(move)
         san = self.board.san(move)
         self.board.push(move)
+        if self.board.is_checkmate():
+            self._play("checkmate")
+        elif self.board.is_check():
+            self._play("check")
+        elif capture:
+            self._play("capture")
+        else:
+            self._play("move")
         self.last_move = move
         self.moves_san.append(san)
         self.selected = None
@@ -539,6 +441,7 @@ class App:
         self.thinking = False
         self.board_view.arrow = None
         self.render_moves()
+        self.update_opening()
         self.refresh()
         self.ensure_eval()
 
@@ -580,19 +483,38 @@ class App:
             return False
         self.game_over = True
         if outcome.winner is None:
-            text = "Draw"
-            tag = "info"
+            text, tag, score = "Draw", "info", 0.5
         elif outcome.winner == self.human:
-            text = "You win!"
-            tag = "good"
+            text, tag, score = "You win!", "good", 1.0
         else:
-            text = f"{self.bot['name']} wins"
-            tag = "bad"
+            text, tag, score = f"{self.bot['name']} wins", "bad", 0.0
         reason = outcome.termination.name.replace("_", " ").title()
-        self.set_status(f"{text}  ({reason})", theme.ACCENT if outcome.winner == self.human else theme.RED)
+        self.final_result = f"{text} ({reason})"
+        self.set_status(
+            f"{text}  ({reason})",
+            theme.ACCENT if outcome.winner == self.human else theme.RED,
+        )
         self.log(f"Game over - {text} by {reason.lower()}.", tag)
+        self._play("win" if score == 1.0 else "gameover")
         self.save_pgn()
+        self.record_game(score)
+        self.log("Open Review to study the game move by move.", "info")
         return True
+
+    def record_game(self, score: float) -> None:
+        if self.recorded:
+            return
+        self.recorded = True
+        result = self.profile.record_game(
+            self.bot["name"], int(self.bot["elo"]), float(score)
+        )
+        delta = result["delta"]
+        tag = "good" if delta >= 0 else "bad"
+        self.log(
+            f"Rating: {result['rating_before']} \u2192 {result['rating']} "
+            f"({delta:+d}).",
+            tag,
+        )
 
     def save_pgn(self, result: str | None = None) -> None:
         try:
@@ -605,8 +527,8 @@ class App:
             game.headers["BotElo"] = str(self.bot["elo"])
             if result:
                 game.headers["Result"] = result
-            folder = ROOT / "games"
-            folder.mkdir(exist_ok=True)
+            folder = GAMES_DIR
+            folder.mkdir(parents=True, exist_ok=True)
             stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
             path = folder / f"{stamp}-vs-{self.bot['name']}.pgn"
             path.write_text(str(game), encoding="utf-8")
@@ -638,12 +560,15 @@ class App:
         self.evals[ply] = result
         if ply == len(self.board.move_stack):
             self.update_eval_bar(result)
-            note = coach.threats(self.board)
-            if note and self.board.turn == self.human:
-                self.log(note, "warn")
+            if self.coach_enabled:
+                note = coach.threats(self.board)
+                if note and self.board.turn == self.human:
+                    self.log(note, "warn")
         self.maybe_comment(ply)
 
     def maybe_comment(self, ply: int) -> None:
+        if not self.coach_enabled:
+            return
         if ply in self.commented or ply == 0:
             return
         if ply - 1 not in self.evals or ply not in self.evals:
@@ -688,7 +613,7 @@ class App:
         self.worker.submit(1, job, done)
 
     def undo(self) -> None:
-        if not self.board.move_stack:
+        if self.game_over or not self.board.move_stack:
             return
         self.generation += 1
         self.board.pop()
@@ -707,6 +632,7 @@ class App:
             self.moves_san.append(replay.san(move))
             replay.push(move)
         self.render_moves()
+        self.update_opening()
         self.refresh()
         self.evals = {k: v for k, v in self.evals.items() if k <= len(self.board.move_stack)}
         self.commented = {k for k in self.commented if k <= len(self.board.move_stack)}
@@ -722,15 +648,118 @@ class App:
             return
         self.generation += 1
         self.game_over = True
+        self.final_result = "You resigned"
         self.set_status("You resigned", theme.RED)
         self.log("You resigned - start a new game when you are ready.", "bad")
+        self._play("gameover")
         self.save_pgn("0-1" if self.human == chess.WHITE else "1-0")
+        self.record_game(0.0)
 
     def flip(self) -> None:
         self.board_view.flipped = not self.board_view.flipped
         self.board_view.redraw()
 
+    # -------------------------------------------------------- study windows
+    def _reuse(self, key: str) -> bool:
+        window = self.window_refs.get(key)
+        if window is not None and window.winfo_exists():
+            window.lift()
+            window.focus_force()
+            return True
+        return False
+
+    def open_review(self) -> None:
+        if not self.moves_san:
+            self.log("Play at least one move before opening the review.", "info")
+            return
+        if self._reuse("review"):
+            return
+        window = ReviewWindow(
+            self.root,
+            self.board,
+            dict(self.evals),
+            self.human,
+            self.bot,
+            self.worker,
+            profile=self.profile,
+            on_practise=self.practise_mistakes,
+            theme_name=self.board_theme,
+            result_text=self.final_result or "Current game",
+            engine_missing=self.engine_missing,
+        )
+        window.bind("<Destroy>", lambda _e, k="review": self.window_refs.pop(k, None))
+        self.window_refs["review"] = window
+
+    def practise_mistakes(self, rows: list[dict]) -> None:
+        added = save_mistakes(rows)
+        self.log(f"Added {added} position(s) from your mistakes to the puzzles.", "good")
+        self.open_puzzles()
+
+    def open_lessons(self) -> None:
+        if self._reuse("lessons"):
+            return
+        window = LessonWindow(
+            self.root,
+            profile=self.profile,
+            theme_name=self.board_theme,
+        )
+        window.bind("<Destroy>", lambda _e, k="lessons": self.window_refs.pop(k, None))
+        self.window_refs["lessons"] = window
+
+    def open_puzzles(self) -> None:
+        if self._reuse("puzzles"):
+            return
+        window = PuzzleWindow(
+            self.root,
+            self.worker,
+            profile=self.profile,
+            theme_name=self.board_theme,
+            engine_missing=self.engine_missing,
+        )
+        window.bind("<Destroy>", lambda _e, k="puzzles": self.window_refs.pop(k, None))
+        self.window_refs["puzzles"] = window
+
+    def open_stats(self) -> None:
+        if self._reuse("stats"):
+            return
+        window = StatsWindow(self.root, self.profile)
+        window.bind("<Destroy>", lambda _e, k="stats": self.window_refs.pop(k, None))
+        self.window_refs["stats"] = window
+
+    def open_settings(self) -> None:
+        if self._reuse("settings"):
+            return
+        window = SettingsWindow(self.root, self.profile, on_apply=self.apply_settings)
+        window.bind("<Destroy>", lambda _e, k="settings": self.window_refs.pop(k, None))
+        self.window_refs["settings"] = window
+
+    def apply_settings(self) -> None:
+        self.board_theme = self.profile.setting(
+            "board_theme", DEFAULT_SETTINGS["board_theme"]
+        )
+        self.coach_enabled = bool(
+            self.profile.setting("coach", DEFAULT_SETTINGS["coach"])
+        )
+        self.sound_enabled = bool(
+            self.profile.setting("sound", DEFAULT_SETTINGS["sound"])
+        )
+        self.show_eval = bool(
+            self.profile.setting("show_eval", DEFAULT_SETTINGS["show_eval"])
+        )
+        self.board_view.set_theme(self.board_theme)
+        if self.show_eval:
+            self.evalbar.pack(side="left", padx=(0, 8), before=self.board_view)
+        else:
+            self.evalbar.pack_forget()
+        self._refresh_coach_state()
+        self.log("Settings saved.", "info")
+
     def on_close(self) -> None:
+        for window in list(self.window_refs.values()):
+            try:
+                window.destroy()
+            except tk.TclError:
+                pass
         self.worker.stop()
         self.root.destroy()
 

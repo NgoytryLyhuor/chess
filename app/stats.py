@@ -1,0 +1,109 @@
+"""Local rating and progress window."""
+
+from __future__ import annotations
+
+import tkinter as tk
+
+from app import theme
+from app.bots import BOTS
+from app.ui import flat_button
+
+
+class StatsWindow(tk.Toplevel):
+    def __init__(self, parent, profile):
+        super().__init__(parent)
+        self.title("Your rating and stats")
+        self.configure(bg=theme.BG)
+        self.geometry("720x680")
+        self.minsize(650, 560)
+        self.profile = profile
+        self._build_ui()
+        self.refresh()
+
+    def _build_ui(self) -> None:
+        header = tk.Frame(self, bg=theme.PANEL)
+        header.pack(fill="x")
+        tk.Label(
+            header, text="Your rating", bg=theme.PANEL, fg=theme.TEXT,
+            font=theme.FONT_TITLE,
+        ).pack(side="left", padx=16, pady=12)
+        self.rating_label = tk.Label(
+            header, text="", bg=theme.PANEL, fg=theme.ACCENT, font=theme.FONT_BIG
+        )
+        self.rating_label.pack(side="left", padx=10)
+        self.record_label = tk.Label(
+            header, text="", bg=theme.PANEL, fg=theme.MUTED, font=theme.FONT_SM
+        )
+        self.record_label.pack(side="left", padx=10)
+        flat_button(header, "Refresh", self.refresh).pack(side="right", padx=14)
+
+        body = tk.Frame(self, bg=theme.BG)
+        body.pack(fill="both", expand=True, padx=14, pady=14)
+        self.text = tk.Text(
+            body, bg=theme.PANEL, fg=theme.TEXT, font=theme.FONT_MONO,
+            relief="flat", wrap="none", padx=14, pady=12, state="disabled",
+        )
+        scroll = tk.Scrollbar(body, command=self.text.yview)
+        self.text.configure(yscrollcommand=scroll.set)
+        self.text.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+        self.text.tag_configure("head", foreground=theme.MUTED, font=theme.FONT_B)
+        self.text.tag_configure("good", foreground=theme.GREEN)
+        self.text.tag_configure("bad", foreground=theme.RED)
+        self.text.tag_configure("accent", foreground=theme.ACCENT)
+
+    def refresh(self) -> None:
+        data = self.profile.data
+        rating = int(data.get("rating", 800))
+        peak = int(data.get("peak", rating))
+        games = int(data.get("games", 0))
+        wins = int(data.get("wins", 0))
+        losses = int(data.get("losses", 0))
+        draws = int(data.get("draws", 0))
+        self.rating_label.config(text=str(rating))
+        self.record_label.config(
+            text=f"peak {peak}   \u00b7   {games} games: {wins}W {losses}L {draws}D"
+        )
+        self.text.config(state="normal")
+        self.text.delete("1.0", "end")
+        done = set(data.get("lessons_done", []))
+        self.text.insert(
+            "end",
+            f"Puzzles solved: {int(data.get('puzzles_solved', 0))}   \u00b7   "
+            f"Lessons complete: {len(done)}\n\n",
+            "accent",
+        )
+        self.text.insert(
+            "end", f"{'Opponent':<14}{'Elo':>6}{'W':>5}{'L':>5}{'D':>5}{'Score':>9}\n", "head"
+        )
+        rows = []
+        by_name = {bot["name"]: bot for bot in BOTS}
+        for name, entry in data.get("bots", {}).items():
+            elo = entry.get("elo") or (by_name.get(name, {}).get("elo", ""))
+            w = int(entry.get("w", 0))
+            l = int(entry.get("l", 0))
+            d = int(entry.get("d", 0))
+            score = w + 0.5 * d
+            total = w + l + d
+            pct = f"{100 * score / total:.0f}%" if total else "-"
+            rows.append((name, elo, w, l, d, pct))
+        if not rows:
+            self.text.insert("end", "No games yet. Play one and your rating will appear.\n", "good")
+        for name, elo, w, l, d, pct in sorted(rows, key=lambda r: (r[1] or 0), reverse=True):
+            self.text.insert(
+                "end", f"{name:<14}{elo:>6}{w:>5}{l:>5}{d:>5}{pct:>9}\n"
+            )
+
+        history = data.get("history", [])[-12:]
+        if history:
+            self.text.insert("end", "\nRecent rating changes\n", "head")
+            for item in reversed(history):
+                delta = item.get("delta", 0)
+                tag = "good" if delta >= 0 else "bad"
+                self.text.insert(
+                    "end",
+                    f"{item.get('date', ''):<18}{item.get('bot', ''):<12}"
+                    f"{item.get('rating', ''):>6}  {delta:+d}\n",
+                    tag,
+                )
+        self.text.config(state="disabled")

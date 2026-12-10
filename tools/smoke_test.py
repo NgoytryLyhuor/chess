@@ -72,8 +72,6 @@ def main() -> int:
         from PIL import ImageGrab
 
         root.update()
-        from PIL import ImageGrab
-
         full = ImageGrab.grab()
         scale = full.size[0] / root.winfo_screenwidth()
         x, y = root.winfo_rootx(), root.winfo_rooty()

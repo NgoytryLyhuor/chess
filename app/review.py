@@ -1,0 +1,373 @@
+"""Game review: move table, accuracy, blunder list and position replay."""
+
+from __future__ import annotations
+
+import math
+import tkinter as tk
+
+import chess
+
+from app import coach, theme
+from app.engine import win_percent
+from app.ui import BoardView, flat_button
+
+
+def move_accuracy(win_loss: float) -> float:
+    """Turn a loss of winning chances (0..100) into a 0..100 accuracy score."""
+    win_loss = max(0.0, min(100.0, win_loss))
+    value = 103.1668 * math.exp(-0.04354 * win_loss) - 3.1669
+    return max(0.0, min(100.0, value))
+
+
+def analyse_game(board: chess.Board, evals: dict[int, dict], human_color: bool) -> list[dict]:
+    """Build one row per half-move. Missing evaluations simply leave blanks."""
+    rows: list[dict] = []
+    replay = chess.Board()
+    for ply, move in enumerate(board.move_stack, start=1):
+        before = replay.copy()
+        san = before.san(move)
+        mover = before.turn
+        before_eval = evals.get(ply - 1)
+        replay.push(move)
+        after_eval = evals.get(ply)
+        label = ""
+        text = ""
+        loss_cp = None
+        win_loss = None
+        accuracy = None
+        best = None
+        if before_eval and after_eval:
+            try:
+                label, text = coach.verdict(before, move, before_eval, after_eval, human_color)
+            except Exception:
+                label, text = "", ""
+            cp_before = before_eval.get("cp", 0)
+            cp_after = after_eval.get("cp", 0)
+            loss_cp = (cp_before - cp_after) if mover == chess.WHITE else (cp_after - cp_before)
+            loss_cp = max(0, int(loss_cp))
+            white_before = win_percent(cp_before)
+            white_after = win_percent(cp_after)
+            win_loss = (
+                white_before - white_after
+                if mover == chess.WHITE
+                else white_after - white_before
+            )
+            win_loss = max(0.0, win_loss)
+            accuracy = move_accuracy(win_loss)
+            best = before_eval.get("best")
+        rows.append(
+            {
+                "ply": ply,
+                "number": (ply + 1) // 2,
+                "san": san,
+                "uci": move.uci(),
+                "move": move,
+                "mover": mover,
+                "is_human": mover == human_color,
+                "board_before": before,
+                "board_after": replay.copy(),
+                "eval_before": before_eval,
+                "eval_after": after_eval,
+                "label": label,
+                "text": text,
+                "loss_cp": loss_cp,
+                "win_loss": win_loss,
+                "accuracy": accuracy,
+                "best": best,
+            }
+        )
+    return rows
+
+
+def summarise(rows: list[dict], human_color: bool) -> dict:
+    def side(color: bool) -> dict:
+        own = [r for r in rows if r["mover"] == color]
+        scored = [r["accuracy"] for r in own if r["accuracy"] is not None]
+        counts = {name: 0 for name in theme.CLASS_COLORS}
+        for row in own:
+            if row["label"]:
+                counts[row["label"]] = counts.get(row["label"], 0) + 1
+        worse = [r for r in own if r["label"] in ("Mistake", "Blunder")]
+        return {
+            "moves": len(own),
+            "accuracy": sum(scored) / len(scored) if scored else None,
+            "counts": counts,
+            "worse": worse,
+        }
+
+    return {
+        "human": side(human_color),
+        "bot": side(not human_color),
+        "total": len(rows),
+    }
+
+
+class ReviewWindow(tk.Toplevel):
+    def __init__(
+        self,
+        parent,
+        board: chess.Board,
+        evals: dict[int, dict],
+        human_color: bool,
+        bot: dict,
+        worker,
+        profile=None,
+        on_practise=None,
+        theme_name: str = "Green",
+        result_text: str = "",
+        engine_missing: bool = False,
+    ):
+        super().__init__(parent)
+        self.title("Game review")
+        self.configure(bg=theme.BG)
+        self.geometry("1160x740")
+        self.minsize(1000, 680)
+        self.board = board.copy()
+        self.evals = dict(evals)
+        self.human_color = human_color
+        self.bot = bot
+        self.worker = worker
+        self.profile = profile
+        self.on_practise = on_practise
+        self.theme_name = theme_name
+        self.result_text = result_text
+        self.engine_missing = engine_missing
+        self.closed = False
+        self.rows = analyse_game(self.board, self.evals, human_color)
+        self.stats = summarise(self.rows, human_color)
+        self.selected_ply: int | None = None
+        self._token_tags: set[str] = set()
+        self._build_ui()
+        self.select(len(self.rows) if self.rows else 0)
+
+    # ------------------------------------------------------------------ UI
+    def _build_ui(self) -> None:
+        body = tk.Frame(self, bg=theme.BG)
+        body.pack(fill="both", expand=True, padx=14, pady=14)
+
+        left = tk.Frame(body, bg=theme.BG)
+        left.pack(side="left", fill="y")
+        self.board_view = BoardView(
+            left, size=theme.BOARD_PX, theme_name=self.theme_name,
+            interactive=False,
+        )
+        self.board_view.flipped = self.human_color == chess.BLACK
+        self.board_view.pack()
+        self.replay_note = tk.Label(
+            left, text="", bg=theme.BG, fg=theme.MUTED,
+            font=theme.FONT_SM, wraplength=theme.BOARD_PX, justify="left",
+        )
+        self.replay_note.pack(fill="x", pady=(8, 0))
+
+        right = tk.Frame(body, bg=theme.PANEL, width=520)
+        right.pack(side="left", fill="both", expand=True, padx=(14, 0))
+        right.pack_propagate(False)
+
+        header = tk.Frame(right, bg=theme.PANEL)
+        header.pack(fill="x", padx=14, pady=(14, 4))
+        tk.Label(
+            header, text="Game review", bg=theme.PANEL, fg=theme.TEXT,
+            font=theme.FONT_TITLE,
+        ).pack(side="left")
+        tk.Label(
+            header, text=self.result_text or "Unfinished game", bg=theme.PANEL,
+            fg=theme.MUTED, font=theme.FONT_SM,
+        ).pack(side="right")
+
+        self.summary = tk.Label(
+            right, text="", bg=theme.PANEL, fg=theme.TEXT,
+            font=theme.FONT_SM, justify="left", anchor="w", wraplength=480,
+        )
+        self.summary.pack(fill="x", padx=14, pady=(0, 8))
+
+        table_frame = tk.Frame(right, bg=theme.PANEL)
+        table_frame.pack(fill="both", expand=True, padx=14)
+        self.table = tk.Text(
+            table_frame, bg=theme.PANEL_2, fg=theme.TEXT, font=theme.FONT_MONO,
+            relief="flat", wrap="none", padx=8, pady=6, state="disabled",
+            cursor="arrow",
+        )
+        scroll = tk.Scrollbar(table_frame, command=self.table.yview)
+        self.table.configure(yscrollcommand=scroll.set)
+        self.table.pack(side="left", fill="both", expand=True)
+        scroll.pack(side="right", fill="y")
+
+        self.note = tk.Text(
+            right, height=7, bg=theme.PANEL_2, fg=theme.TEXT,
+            font=theme.FONT_SM, relief="flat", wrap="word", padx=8, pady=6,
+            state="disabled",
+        )
+        self.note.pack(fill="x", padx=14, pady=(8, 0))
+
+        buttons = tk.Frame(right, bg=theme.PANEL)
+        buttons.pack(fill="x", padx=14, pady=10)
+        self.analyse_btn = flat_button(buttons, "Analyse game", self.analyse)
+        self.analyse_btn.pack(side="left")
+        self.practise_btn = flat_button(
+            buttons, "Practise my mistakes", self.practise_mistakes, accent=True
+        )
+        self.practise_btn.pack(side="left", padx=8)
+        flat_button(buttons, "Close", self.destroy).pack(side="right")
+
+        self._populate_table()
+        self._render_summary()
+
+    # -------------------------------------------------------------- table
+    def _clear_tokens(self) -> None:
+        for tag in self._token_tags:
+            try:
+                self.table.tag_delete(tag)
+            except tk.TclError:
+                pass
+        self._token_tags.clear()
+
+    def _populate_table(self) -> None:
+        self.table.config(state="normal")
+        self.table.delete("1.0", "end")
+        self._clear_tokens()
+        header = f"{'#':>3}  {'White':<24}{'Black':<24}\n"
+        self.table.insert("end", header, "head")
+        self.table.tag_configure("head", foreground=theme.MUTED, font=theme.FONT_B)
+
+        grouped: dict[int, dict] = {}
+        for row in self.rows:
+            grouped.setdefault(row["number"], {})[row["mover"]] = row
+
+        for number in sorted(grouped):
+            pair = grouped[number]
+            self.table.insert("end", f"{number:>3}. ")
+            for color in (chess.WHITE, chess.BLACK):
+                row = pair.get(color)
+                if not row:
+                    self.table.insert("end", " " * 24)
+                    continue
+                tag = f"ply{row['ply']}"
+                self._token_tags.add(tag)
+                colour = theme.CLASS_COLORS.get(row["label"], theme.TEXT)
+                icon = theme.CLASS_ICONS.get(row["label"], " ")
+                text = f"{row['san']:<9}{icon} {row['label']:<11}"
+                self.table.insert("end", text, tag)
+                self.table.tag_configure(tag, foreground=colour)
+                self.table.tag_bind(
+                    tag, "<Button-1>", lambda _e, p=row["ply"]: self.select(p)
+                )
+                self.table.tag_bind(
+                    tag, "<Enter>", lambda _e: self.table.config(cursor="hand2")
+                )
+                self.table.tag_bind(
+                    tag, "<Leave>", lambda _e: self.table.config(cursor="arrow")
+                )
+            self.table.insert("end", "\n")
+        self.table.config(state="disabled")
+
+    def _render_summary(self) -> None:
+        human = self.stats["human"]
+        bot = self.stats["bot"]
+        you = "White" if self.human_color == chess.WHITE else "Black"
+        acc_you = f"{human['accuracy']:.1f}%" if human["accuracy"] is not None else "-"
+        acc_bot = f"{bot['accuracy']:.1f}%" if bot["accuracy"] is not None else "-"
+        blunders = human["counts"].get("Blunder", 0) + human["counts"].get("Mistake", 0)
+        text = (
+            f"You ({you}) accuracy {acc_you}   |   {self.bot['name']} "
+            f"({self.bot['elo']}) accuracy {acc_bot}\n"
+            f"Your mistakes and blunders: {blunders}.  "
+            f"Click any move to replay the position."
+        )
+        worst = human["worse"][:4]
+        if worst:
+            parts = []
+            for row in worst:
+                dots = "." if row["mover"] == chess.WHITE else "..."
+                parts.append(f"{row['number']}{dots}{row['san']} ({row['label']})")
+            text += "\nYour worst moves: " + ", ".join(parts)
+        self.summary.config(text=text)
+
+    def select(self, ply: int) -> None:
+        if not self.rows:
+            self.board_view.show(self.board, None)
+            return
+        ply = max(0, min(len(self.rows), ply))
+        self.selected_ply = ply
+        if ply == 0:
+            self.board_view.show(chess.Board(), None)
+            self._set_note("Starting position.")
+            return
+        row = self.rows[ply - 1]
+        self.board_view.show(row["board_after"], row["move"])
+        pieces = "White" if row["mover"] == chess.WHITE else "Black"
+        parts = [f"{row['number']}{'.' if row['mover'] == chess.WHITE else '...'} {row['san']} ({pieces})"]
+        if row["label"]:
+            parts.append(f"{row['label']}.")
+        if row["text"]:
+            parts.append(row["text"])
+        if row["loss_cp"] is not None and row["label"] not in ("Best", "Good"):
+            parts.append(f"Evaluation loss: {row['loss_cp'] / 100:.2f} pawns.")
+        self._set_note(" ".join(parts))
+
+    def _set_note(self, text: str) -> None:
+        self.note.config(state="normal")
+        self.note.delete("1.0", "end")
+        self.note.insert("end", text)
+        self.note.config(state="disabled")
+
+    # ------------------------------------------------------------ actions
+    def analyse(self) -> None:
+        if self.engine_missing or self.worker is None:
+            self._set_note("The engine is not available, so only positions already evaluated can be scored.")
+            return
+        if not self.rows:
+            return
+        self.analyse_btn.config(state="disabled", text="Analysing...")
+        self._set_note("Analysing every position at depth 12. This can take a few seconds.")
+        board = self.board.copy()
+
+        def job(engine):
+            work = chess.Board()
+            out = {0: engine.analyse(work, depth=12)}
+            for move in board.move_stack:
+                work.push(move)
+                out[len(work.move_stack)] = engine.analyse(work, depth=12)
+            return out
+
+        def done(result):
+            if self.closed:
+                return
+            self.analyse_btn.config(state="normal", text="Analyse game")
+            if isinstance(result, Exception):
+                self._set_note(f"The engine could not analyse the game: {result}")
+                return
+            self.evals = result
+            self.rows = analyse_game(self.board, self.evals, self.human_color)
+            self.stats = summarise(self.rows, self.human_color)
+            self._populate_table()
+            self._render_summary()
+            self._set_note("Analysis complete. Click any move to see the coach note.")
+            self.select(self.selected_ply or len(self.rows))
+
+        self.worker.submit(2, job, done)
+
+    def practise_mistakes(self) -> None:
+        bad = [
+            row
+            for row in self.rows
+            if row["is_human"]
+            and row["label"] in ("Mistake", "Blunder")
+            and row["best"] is not None
+        ]
+        if not bad:
+            self._set_note(
+                "No mistakes to practise yet. Analyse the game or play a few more moves."
+            )
+            return
+        if self.on_practise is not None:
+            self.on_practise(bad)
+            self._set_note(f"Added {len(bad)} position(s) from this game to your puzzles.")
+        else:
+            from app.puzzles import save_mistakes
+
+            count = save_mistakes(bad)
+            self._set_note(f"Added {count} position(s) from this game to your puzzles.")
+
+    def destroy(self) -> None:
+        self.closed = True
+        super().destroy()

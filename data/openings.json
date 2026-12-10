@@ -1,0 +1,202 @@
+{
+  "openings": [
+    {
+      "eco": "C50",
+      "name": "Italian Game",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4"],
+      "idea": "The bishop aims at f7, the weakest square, while you prepare to castle."
+    },
+    {
+      "eco": "C60",
+      "name": "Ruy Lopez",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bb5"],
+      "idea": "Pressure the knight that defends e5 and fight for the centre."
+    },
+    {
+      "eco": "C45",
+      "name": "Scotch Game",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "d4"],
+      "idea": "Open the centre immediately and get free piece play."
+    },
+    {
+      "eco": "C42",
+      "name": "Petrov Defence",
+      "moves": ["e4", "e5", "Nf3", "Nf6"],
+      "idea": "Counterattack e4 instead of defending e5 - symmetrical and solid."
+    },
+    {
+      "eco": "C41",
+      "name": "Philidor Defence",
+      "moves": ["e4", "e5", "Nf3", "d6"],
+      "idea": "Defend e5 with a pawn, then develop behind a compact centre."
+    },
+    {
+      "eco": "B20",
+      "name": "Sicilian Defence",
+      "moves": ["e4", "c5"],
+      "idea": "Trade a wing pawn for a centre pawn and play on the half-open c-file."
+    },
+    {
+      "eco": "C00",
+      "name": "French Defence",
+      "moves": ["e4", "e6"],
+      "idea": "Build a solid pawn chain and strike at e4 with d5 later."
+    },
+    {
+      "eco": "B10",
+      "name": "Caro-Kann Defence",
+      "moves": ["e4", "c6"],
+      "idea": "Prepare d5 without blocking the light-squared bishop."
+    },
+    {
+      "eco": "B01",
+      "name": "Scandinavian Defence",
+      "moves": ["e4", "d5"],
+      "idea": "Challenge e4 at once and accept a slightly passive but safe position."
+    },
+    {
+      "eco": "B07",
+      "name": "Pirc Defence",
+      "moves": ["e4", "d6", "d4", "Nf6", "Nc3"],
+      "idea": "Let White build a big centre, then attack it with pieces and pawn breaks."
+    },
+    {
+      "eco": "B06",
+      "name": "Modern Defence",
+      "moves": ["e4", "g6"],
+      "idea": "Fianchetto the bishop and strike at the centre from a distance."
+    },
+    {
+      "eco": "B02",
+      "name": "Alekhine Defence",
+      "moves": ["e4", "Nf6"],
+      "idea": "Provoke White's pawns forward, then attack the overextended centre."
+    },
+    {
+      "eco": "D06",
+      "name": "Queen's Gambit",
+      "moves": ["d4", "d5", "c4"],
+      "idea": "Offer a wing pawn to pull Black away from the centre."
+    },
+    {
+      "eco": "D30",
+      "name": "Queen's Gambit Declined",
+      "moves": ["d4", "d5", "c4", "e6"],
+      "idea": "Hold the centre with a solid pawn chain; free the bishop later."
+    },
+    {
+      "eco": "D10",
+      "name": "Slav Defence",
+      "moves": ["d4", "d5", "c4", "c6"],
+      "idea": "Defend d5 with c6 and keep the light-squared bishop free."
+    },
+    {
+      "eco": "D80",
+      "name": "Gr\u00fcnfeld Defence",
+      "moves": ["d4", "Nf6", "c4", "g6", "Nc3", "d5"],
+      "idea": "Let White take the centre, then hit it with pieces and the c5 break."
+    },
+    {
+      "eco": "E60",
+      "name": "King's Indian Defence",
+      "moves": ["d4", "Nf6", "c4", "g6", "Nc3", "Bg7"],
+      "idea": "Concede space, castle, then attack the centre with e5 or c5."
+    },
+    {
+      "eco": "E20",
+      "name": "Nimzo-Indian Defence",
+      "moves": ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4"],
+      "idea": "Pin the knight and fight for control of e4."
+    },
+    {
+      "eco": "E12",
+      "name": "Queen's Indian Defence",
+      "moves": ["d4", "Nf6", "c4", "e6", "Nf3", "b6"],
+      "idea": "Fianchetto the queen's bishop and control the long diagonal."
+    },
+    {
+      "eco": "D02",
+      "name": "London System",
+      "moves": ["d4", "d5", "Nf3", "Nf6", "Bf4"],
+      "idea": "Develop the bishop outside the pawn chain and build a safe setup."
+    },
+    {
+      "eco": "E00",
+      "name": "Catalan Opening",
+      "moves": ["d4", "Nf6", "c4", "e6", "g3"],
+      "idea": "Fianchetto the bishop and pressure the long light-squared diagonal."
+    },
+    {
+      "eco": "A10",
+      "name": "English Opening",
+      "moves": ["c4"],
+      "idea": "Control d5 from the side and transpose into many structures."
+    },
+    {
+      "eco": "A30",
+      "name": "English, Symmetrical",
+      "moves": ["c4", "c5"],
+      "idea": "Mirror White's plan and fight for the d4 square."
+    },
+    {
+      "eco": "A04",
+      "name": "R\u00e9ti Opening",
+      "moves": ["Nf3", "d5", "c4"],
+      "idea": "Attack d5 from the wing and keep the centre flexible."
+    },
+    {
+      "eco": "A07",
+      "name": "King's Indian Attack",
+      "moves": ["Nf3", "d5", "g3"],
+      "idea": "Build a kingside attacking setup without committing the centre pawns."
+    },
+    {
+      "eco": "A80",
+      "name": "Dutch Defence",
+      "moves": ["d4", "f5"],
+      "idea": "Grab space on the kingside and aim for e4."
+    },
+    {
+      "eco": "A60",
+      "name": "Benoni Defence",
+      "moves": ["d4", "Nf6", "c4", "c5", "d5"],
+      "idea": "Trade the c-pawn for d5 and play on the half-open e-file."
+    },
+    {
+      "eco": "C25",
+      "name": "Vienna Game",
+      "moves": ["e4", "e5", "Nc3"],
+      "idea": "Develop the knight first and keep f4 and d4 in reserve."
+    },
+    {
+      "eco": "C30",
+      "name": "King's Gambit",
+      "moves": ["e4", "e5", "f4"],
+      "idea": "Offer the f-pawn to open lines and fight for the centre."
+    },
+    {
+      "eco": "C47",
+      "name": "Four Knights Game",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Nc3", "Nf6"],
+      "idea": "Develop all the knights quickly and keep the position flexible."
+    },
+    {
+      "eco": "D20",
+      "name": "Queen's Gambit Accepted",
+      "moves": ["d4", "d5", "c4", "dxc4"],
+      "idea": "Take the c-pawn and give up the centre temporarily for free play."
+    },
+    {
+      "eco": "C44",
+      "name": "King's Pawn Game",
+      "moves": ["e4", "e5"],
+      "idea": "Both sides claim the centre; almost every classical opening starts here."
+    },
+    {
+      "eco": "A40",
+      "name": "Queen's Pawn Game",
+      "moves": ["d4"],
+      "idea": "Occupy the centre with the queen's pawn and keep the game flexible."
+    }
+  ]
+}

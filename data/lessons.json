@@ -1,0 +1,257 @@
+{
+  "lessons": [
+    {
+      "id": "board",
+      "title": "The board and the pieces",
+      "blurb": "Files, ranks, and how the pieces move. Start here if chess is new.",
+      "steps": [
+        {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "prompt": "The board is 8 files (a-h) by 8 ranks (1-8). White starts at the bottom. Click a pawn to see where it can go.",
+          "moves": ["e2e4"],
+          "hint": "Click the pawn on e2, then the e4 square.",
+          "explanation": "e4 is a great first move: it takes space in the centre and opens lines for the bishop and queen."
+        },
+        {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "prompt": "Knights jump in an L-shape: two squares one way, one square the other. Develop a knight toward the centre.",
+          "moves": ["g1f3", "b1c3"],
+          "hint": "The knight on g1 can jump to f3 or h3. Try Nf3.",
+          "explanation": "Nf3 develops a piece and controls d4 and e5. In the opening, develop knights before bishops."
+        }
+      ]
+    },
+    {
+      "id": "checkmate",
+      "title": "Check, checkmate and stalemate",
+      "blurb": "Learn the difference between a check, a mate and a draw.",
+      "steps": [
+        {
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+          "prompt": "Checkmate in one! The black king is trapped behind its own pawns. Find the rook move.",
+          "moves": ["a1a8"],
+          "hint": "Put the rook on the back rank. The king cannot escape past its own pawns.",
+          "explanation": "Ra8# is a back-rank mate. The rook controls the 8th rank and the black king is boxed in by its pawns."
+        },
+        {
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/1Q4K1 w - - 0 1",
+          "prompt": "Now mate with the queen. Put her on the back rank where the king cannot take her.",
+          "moves": ["b1b8"],
+          "hint": "Qb8# - the queen controls the whole 8th rank from b8.",
+          "explanation": "Qb8# works for the same reason as the rook: the king has no escape squares on the back rank."
+        },
+        {
+          "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+          "prompt": "It is Black to move. Black is not in check, but has no legal move. That is stalemate: a draw.",
+          "moves": [],
+          "hint": "No black piece can move and the king is not attacked.",
+          "explanation": "Stalemate is a draw. When you are winning, always leave the opponent a legal move until you can deliver mate."
+        }
+      ]
+    },
+    {
+      "id": "back-rank",
+      "title": "Back-rank mate",
+      "blurb": "The most common mate in club chess: trap the king behind its own pawns.",
+      "steps": [
+        {
+          "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+          "prompt": "White to move: deliver mate on the back rank.",
+          "moves": ["a1a8"],
+          "hint": "The rook belongs on a8.",
+          "explanation": "Ra8# works because the black king's own pawns on f7, g7 and h7 take away every escape square."
+        },
+        {
+          "fen": "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+          "prompt": "Black has a rook on the back rank too. Capture it and mate.",
+          "moves": ["d1d8"],
+          "hint": "Rxd8# - take the defender and the rank belongs to you.",
+          "explanation": "Rxd8# removes the only piece that could block the rank, and the rook then checks the king along the 8th rank."
+        },
+        {
+          "fen": "r5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+          "prompt": "Now you are Black. Deliver back-rank mate on the 1st rank.",
+          "moves": ["a8a1"],
+          "hint": "Bring the rook all the way down to a1.",
+          "explanation": "Ra1# is the same pattern from Black's side: the white king is trapped by f2, g2 and h2."
+        }
+      ]
+    },
+    {
+      "id": "knight-fork",
+      "title": "The knight fork",
+      "blurb": "One knight move attacking two valuable pieces at once.",
+      "steps": [
+        {
+          "fen": "3q3k/8/8/4N3/8/8/8/6K1 w - - 0 1",
+          "prompt": "White to move. Fork the king and the queen with the knight.",
+          "moves": ["e5f7"],
+          "hint": "A knight on f7 attacks both h8 and d8.",
+          "explanation": "Nf7+ checks the king and attacks the queen on d8. Black must answer the check, and then Nxd8 wins the queen."
+        },
+        {
+          "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1",
+          "prompt": "Fork the king and the rook. Where does the knight go?",
+          "moves": ["b5c7"],
+          "hint": "From c7 a knight attacks e8 and a8.",
+          "explanation": "Nc7+ attacks the king on e8 and the rook on a8. After the king moves, Nxa8 wins the rook."
+        }
+      ]
+    },
+    {
+      "id": "pin-skewer",
+      "title": "Pins and skewers",
+      "blurb": "Line pieces win material by attacking through one piece to another.",
+      "steps": [
+        {
+          "fen": "r1bqkbnr/ppp2ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "prompt": "Pin the black knight on c6 to the king on e8 with the bishop.",
+          "moves": ["c4b5"],
+          "hint": "The bishop can go to b5, where it looks through c6 to e8.",
+          "explanation": "Bb5 pins the knight: moving it would expose the king to the bishop. A pinned piece is a poor defender."
+        },
+        {
+          "fen": "7q/6k1/8/8/8/8/8/2B3K1 w - - 0 1",
+          "prompt": "A skewer is the reverse of a pin: attack the king first, win the piece behind it. Find the bishop move.",
+          "moves": ["c1b2"],
+          "hint": "From b2 the bishop checks the king on g7 and looks through to the queen on h8.",
+          "explanation": "Bb2+ forces the king off the long diagonal, and then Bxh8 wins the queen. Attack the king first in a skewer."
+        }
+      ]
+    },
+    {
+      "id": "queen-mate",
+      "title": "King and queen mate",
+      "blurb": "Use the queen to cut off the king and your own king to protect her.",
+      "steps": [
+        {
+          "fen": "7k/8/5K2/6Q1/8/8/8/8 w - - 0 1",
+          "prompt": "White to move. Mate in one with the queen.",
+          "moves": ["g5g7"],
+          "hint": "Qg7# - the queen is protected by the white king on f6.",
+          "explanation": "Qg7# is mate because the white king protects the queen. The queen takes away h7 and g8, and the king cannot capture her."
+        },
+        {
+          "fen": "8/8/8/8/8/5KQ1/8/7k w - - 0 1",
+          "prompt": "Another mate in one. Bring the queen next to the king, but keep her protected.",
+          "moves": ["g3g2"],
+          "hint": "Qg2# - the white king on f3 guards g2.",
+          "explanation": "Qg2# works because the king on f3 protects g2. Always keep the queen one knight's move from the enemy king, never adjacent without protection."
+        }
+      ]
+    },
+    {
+      "id": "opening-principles",
+      "title": "Opening principles",
+      "blurb": "Three rules that work in almost every opening.",
+      "steps": [
+        {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "prompt": "Rule 1: control the centre. Play a centre pawn two squares.",
+          "moves": ["e2e4", "d2d4"],
+          "hint": "Either e4 or d4 is correct.",
+          "explanation": "Both e4 and d4 claim space in the centre. A pawn in the centre gives your pieces room to move."
+        },
+        {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "prompt": "Rule 2: develop your knights toward the centre.",
+          "moves": ["g1f3", "b1c3"],
+          "hint": "Nf3 or Nc3 both develop a knight to a good square.",
+          "explanation": "Knights belong in the centre. Nf3 controls d4 and e5; Nc3 controls d5 and e4."
+        },
+        {
+          "fen": "r1bqk2r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 6",
+          "prompt": "Rule 3: castle early. Move the king to safety and activate the rook.",
+          "moves": ["e1g1"],
+          "hint": "Castle kingside: click the king on e1, then g1.",
+          "explanation": "Castling tucks the king away and brings the rook into the game. In most openings, castle within the first ten moves."
+        },
+        {
+          "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          "prompt": "Rule 4: do not bring the queen out early. In the starting position, which piece should usually stay home?",
+          "moves": [],
+          "hint": "The queen is valuable. If she comes out early, the opponent can develop while attacking her.",
+          "explanation": "Develop knights and bishops first, castle, and only then choose a plan for the queen. Early queen moves lose time."
+        }
+      ]
+    },
+    {
+      "id": "dont-hang",
+      "title": "Don't hang pieces",
+      "blurb": "Before every move, ask: is anything of mine attacked and undefended?",
+      "steps": [
+        {
+          "fen": "4k3/8/8/5n2/3Q4/8/8/4K3 w - - 0 1",
+          "prompt": "Your queen on d4 is attacked by the knight on f5. Move her to a safe square.",
+          "moves": [],
+          "goal": "no_hanging",
+          "hint": "Any queen move off d4 that is not attacked is fine. Qd2 is a natural choice.",
+          "explanation": "You saved the queen. Check every enemy piece's attacks before you relax: a free queen would lose the game."
+        },
+        {
+          "fen": "4k3/8/8/8/8/8/4r3/4R1K1 w - - 0 1",
+          "prompt": "The black rook is undefended. Capture it.",
+          "moves": ["e1e2"],
+          "hint": "The white rook on e1 can take the rook on e2.",
+          "explanation": "Rxe2 wins a whole rook. Always look for undefended enemy pieces before making a quiet move."
+        },
+        {
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "prompt": "Before every move, scan for loose pieces. Which of your pieces is safe here?",
+          "moves": [],
+          "hint": "Nothing is hanging right now. The lesson is to keep checking.",
+          "explanation": "Good. The habit is the point: after every move, look at all checks, captures and threats before you choose your reply."
+        }
+      ]
+    },
+    {
+      "id": "promotion",
+      "title": "Pawn promotion",
+      "blurb": "A pawn that reaches the last rank becomes a new piece - almost always a queen.",
+      "steps": [
+        {
+          "fen": "8/P7/8/8/8/8/8/4K2k w - - 0 1",
+          "prompt": "White to move. Push the pawn to the last rank and promote to a queen.",
+          "moves": ["a7a8q"],
+          "hint": "Click a7, then a8. Choose the queen when the picker appears.",
+          "explanation": "a8=Q gives you a new queen. A promoted queen is usually worth more than any other piece, so choose her unless there is a special tactic."
+        },
+        {
+          "fen": "8/8/8/8/8/8/p7/4K2k b - - 0 1",
+          "prompt": "Now Black promotes. Send the pawn to a1 and choose a queen.",
+          "moves": ["a2a1q"],
+          "hint": "Click a2, then a1.",
+          "explanation": "a1=Q gives Black a queen and even checks the white king on e1 along the first rank."
+        }
+      ]
+    },
+    {
+      "id": "draws",
+      "title": "Draws and stalemate traps",
+      "blurb": "How games end without a winner, and how not to throw away a win.",
+      "steps": [
+        {
+          "fen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+          "prompt": "Black is not in check and has no legal move. That is stalemate - a draw.",
+          "moves": [],
+          "hint": "Look at every black king move: all of them are attacked.",
+          "explanation": "Stalemate is the classic way to throw away a winning position. When you are ahead, give the opponent room until you can mate."
+        },
+        {
+          "fen": "8/8/8/4k3/8/8/8/4K3 w - - 0 1",
+          "prompt": "King versus king. Neither side can ever deliver mate, so the game is an automatic draw.",
+          "moves": [],
+          "hint": "There is not enough material to checkmate.",
+          "explanation": "With only kings left, the position is drawn by insufficient material. Learn the basic draw rules so you do not play on pointlessly."
+        },
+        {
+          "fen": "8/8/8/3k4/8/8/3P4/3K4 w - - 0 1",
+          "prompt": "A single pawn can still win if the king supports it. Which move starts the winning plan?",
+          "moves": ["d1c2", "d1e2"],
+          "hint": "Bring the king toward the pawn and the promotion square.",
+          "explanation": "King first! Kc2 or Ke2 supports the pawn. A lone pawn without king support is easily stopped or drawn."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "puzzles": [
+    {
+      "id": "back-rank-1",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+      "moves": ["a1a8"],
+      "theme": "Back-rank mate",
+      "difficulty": 1,
+      "hint": "The black king is boxed in by its own pawns. Use the open 8th rank."
+    },
+    {
+      "id": "queen-mate-1",
+      "fen": "7k/8/5K2/6Q1/8/8/8/8 w - - 0 1",
+      "moves": ["g5g7"],
+      "theme": "Queen mate",
+      "difficulty": 1,
+      "hint": "Put the queen next to the king, where your own king protects her."
+    },
+    {
+      "id": "knight-fork-queen",
+      "fen": "3q3k/8/8/4N3/8/8/8/6K1 w - - 0 1",
+      "moves": ["e5f7"],
+      "theme": "Knight fork",
+      "difficulty": 1,
+      "hint": "Find a square where the knight attacks both the king and the queen."
+    },
+    {
+      "id": "knight-fork-rook",
+      "fen": "r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1",
+      "moves": ["b5c7"],
+      "theme": "Knight fork",
+      "difficulty": 1,
+      "hint": "A knight on c7 would hit e8 and a8 at the same time."
+    },
+    {
+      "id": "bishop-skewer",
+      "fen": "7q/6k1/8/8/8/8/8/2B3K1 w - - 0 1",
+      "moves": ["c1b2"],
+      "theme": "Skewer",
+      "difficulty": 2,
+      "hint": "Check the king first. The queen is hiding behind him on the same diagonal."
+    },
+    {
+      "id": "bishop-pin",
+      "fen": "r1bqkbnr/ppp2ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      "moves": ["c4b5"],
+      "theme": "Pin",
+      "difficulty": 2,
+      "hint": "Line the bishop up with the knight on c6 and the king on e8."
+    },
+    {
+      "id": "save-the-queen",
+      "fen": "4k3/8/8/5n2/3Q4/8/8/4K3 w - - 0 1",
+      "moves": ["d4d2"],
+      "theme": "Loose piece",
+      "difficulty": 1,
+      "hint": "The knight on f5 is attacking your queen. Move her to a safe square."
+    },
+    {
+      "id": "win-a-rook",
+      "fen": "4k3/8/8/8/8/8/4r3/4R1K1 w - - 0 1",
+      "moves": ["e1e2"],
+      "theme": "Free material",
+      "difficulty": 1,
+      "hint": "The black rook on e2 is undefended."
+    },
+    {
+      "id": "win-a-queen",
+      "fen": "4k3/8/8/8/8/8/3q4/3R2K1 w - - 0 1",
+      "moves": ["d1d2"],
+      "theme": "Free material",
+      "difficulty": 1,
+      "hint": "Your rook is right next to the queen, and nothing defends her."
+    },
+    {
+      "id": "promote-a-queen",
+      "fen": "8/P7/8/8/8/8/8/4K2k w - - 0 1",
+      "moves": ["a7a8q"],
+      "theme": "Promotion",
+      "difficulty": 1,
+      "hint": "Send the pawn to a8 and choose the queen."
+    },
+    {
+      "id": "ladder-mate",
+      "fen": "7k/R7/8/8/8/8/8/1R4K1 w - - 0 1",
+      "moves": ["b1b8"],
+      "theme": "Ladder mate",
+      "difficulty": 2,
+      "hint": "One rook cuts off the 7th rank; the other delivers mate on the 8th."
+    },
+    {
+      "id": "black-back-rank",
+      "fen": "r5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+      "moves": ["a8a1"],
+      "theme": "Back-rank mate",
+      "difficulty": 1,
+      "hint": "Black's rook has a clear path down the a-file to the first rank."
+    },
+    {
+      "id": "protected-queen-mate",
+      "fen": "8/8/8/8/8/5KQ1/8/7k w - - 0 1",
+      "moves": ["g3g2"],
+      "theme": "Queen mate",
+      "difficulty": 1,
+      "hint": "The white king on f3 can protect the queen on g2."
+    }
+  ]
+}

@@ -3,6 +3,11 @@ __pycache__/
 *.py[cod]
 *.log
 
+# PyInstaller output
+build/
+dist/
+*.spec
+
 # the engine binary is downloaded by setup.ps1 (too big for git)
 engine/*.exe
 engine/*.zip
@@ -16,3 +21,4 @@ assets/screenshot.png
 # your games and settings stay on your machine
 games/*.pgn
 data/profile.json
+data/my_puzzles.json

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 import chess
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-ROOT = Path(__file__).resolve().parent.parent
-PIECE_DIR = ROOT / "assets" / "pieces"
+from app.paths import ASSETS_DIR
+
+PIECE_DIR = ASSETS_DIR / "pieces"
 
 GLYPHS = {
     chess.PAWN: "\u265F",
