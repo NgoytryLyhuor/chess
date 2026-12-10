@@ -16,7 +16,7 @@ class StatsWindow(tk.Toplevel):
         self.title("Your rating and stats")
         self.configure(bg=theme.BG)
         self.geometry("720x680")
-        self.minsize(650, 560)
+        self.minsize(560, 480)
         self.profile = profile
         self._build_ui()
         self.refresh()

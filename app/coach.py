@@ -102,7 +102,14 @@ def verdict(
         tail = f", about {loss / 100:.1f} pawns worse." if loss >= 80 else "."
         parts.append(f"{san} - {label.lower()}{tail}")
         if best is not None:
-            parts.append(f"Better was {board_before.san(best)}.")
+            best_san = board_before.san(best)
+            after_best = board_before.copy()
+            after_best.push(best)
+            if after_best.is_checkmate():
+                parts.append(f"You missed checkmate with {best_san}!")
+            else:
+                reason = describe(board_before, best)
+                parts.append(f"Better was {best_san}: {reason[0].lower()}{reason[1:]}")
         board_after = board_before.copy()
         board_after.push(move)
         loose = hanging(board_after, mover)
@@ -118,6 +125,94 @@ def verdict(
         parts.append(f"Your opponent now has a forced mate in {abs(mate)}.")
 
     return label, " ".join(parts)
+
+
+def game_takeaways(
+    rows: list[dict],
+    human_color: bool,
+    opening_name: str = "",
+    opening_idea: str = "",
+) -> dict:
+    """Summarize what the player did well and what to work on (chess.com-style)."""
+    own = [r for r in rows if r["mover"] == human_color]
+    strengths: list[str] = []
+    improvements: list[str] = []
+
+    if not own:
+        return {"strengths": strengths, "improvements": improvements, "opening": ""}
+
+    best_count = sum(1 for r in own if r["label"] == "Best")
+    blunders = [r for r in own if r["label"] == "Blunder"]
+    mistakes = [r for r in own if r["label"] == "Mistake"]
+    opening_own = [r for r in own if r["number"] <= 10]
+    opening_accs = [r["accuracy"] for r in opening_own if r["accuracy"] is not None]
+
+    if opening_accs and (sum(opening_accs) / len(opening_accs)) >= 82 and not any(
+        r["label"] == "Blunder" for r in opening_own
+    ):
+        strengths.append("Solid opening: you handled the first moves cleanly.")
+
+    if not blunders and len(own) >= 6:
+        strengths.append("No blunders — you kept your pieces safe.")
+    elif best_count >= 3:
+        strengths.append(f"Sharp eye: you found {best_count} engine-best moves.")
+
+    if any(r["board_before"].is_castling(r["move"]) for r in own):
+        strengths.append("Good king safety: you castled to protect your king.")
+
+    hung_moves = 0
+    missed_tactics = 0
+    for r in own:
+        if r["label"] in ("Inaccuracy", "Mistake", "Blunder"):
+            if hanging(r["board_after"], human_color):
+                hung_moves += 1
+            best = r.get("best")
+            if best is not None and (
+                r["board_before"].is_capture(best)
+                or r["board_before"].gives_check(best)
+            ):
+                missed_tactics += 1
+
+    if hung_moves:
+        improvements.append(
+            f"Hanging pieces: you left a piece undefended {hung_moves} time(s). "
+            "Check if squares are defended before moving."
+        )
+    if missed_tactics:
+        improvements.append(
+            f"Missed tactics: you missed {missed_tactics} strong check or capture. "
+            "Scan checks and captures first on every turn."
+        )
+
+    bad_with_loss = [
+        r for r in own
+        if r.get("loss_cp") is not None and r["label"] in ("Mistake", "Blunder")
+    ]
+    if bad_with_loss:
+        worst = max(bad_with_loss, key=lambda r: r["loss_cp"])
+        dots = "." if worst["mover"] == chess.WHITE else "..."
+        improvements.append(
+            f"Turning point: {worst['number']}{dots}{worst['san']} "
+            f"({worst['label']}, -{worst['loss_cp'] / 100:.1f} pawns)."
+        )
+
+    late_bad = sum(1 for r in (mistakes + blunders) if r["number"] > 20)
+    if late_bad >= 2:
+        improvements.append(
+            f"Endgame focus: {late_bad} mistake(s) happened after move 20."
+        )
+
+    opening_text = ""
+    if opening_name:
+        opening_text = (
+            f"{opening_name} — {opening_idea}" if opening_idea else opening_name
+        )
+
+    return {
+        "strengths": strengths[:2],
+        "improvements": improvements[:3],
+        "opening": opening_text,
+    }
 
 
 def threats(board: chess.Board) -> str:

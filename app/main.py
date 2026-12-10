@@ -20,6 +20,7 @@ import chess
 import chess.pgn
 
 from app import coach, theme
+from app.bot_picker import BotPickerWindow
 from app.bots import (
     BOTS,
     DEFAULT_INDEX,
@@ -60,7 +61,7 @@ class App:
         root.title("Offline Chess")
         root.configure(bg=theme.BG)
         root.geometry("1280x860")
-        root.minsize(1080, 740)
+        root.minsize(900, 620)
 
         self._animate_override = animate
         self._bot_speed_override = bot_speed
@@ -161,6 +162,7 @@ class App:
         self.opp_card = PlayerCard(
             centre, name=self.bot["name"], elo=self.bot["elo"],
             glyph="\u265f", colour=theme.RED,
+            on_click=self.open_bot_picker, hint="Change \u25be",
         )
         self.you_card = PlayerCard(
             centre, name="You", elo=self.profile.rating,
@@ -251,6 +253,7 @@ class App:
         buttons = tk.Frame(bar, bg=theme.PANEL)
         buttons.pack(side="right", padx=12)
         flat_button(buttons, "New game", self.new_game, accent=True).pack(side="left")
+        flat_button(buttons, "Bots", self.open_bot_picker).pack(side="left", padx=(5, 0))
         flat_button(buttons, "Flip", self.flip).pack(side="left", padx=5)
         flat_button(buttons, "Undo", self.undo).pack(side="left", padx=5)
         flat_button(buttons, "Hint", self.hint).pack(side="left", padx=5)
@@ -258,6 +261,7 @@ class App:
 
     def _build_side_panel(self, body) -> None:
         side = tk.Frame(body, bg=theme.PANEL, width=theme.SIDE_PANEL_W)
+        self.side_panel = side
         side.pack(side="right", fill="y", padx=(10, 0))
         side.pack_propagate(False)
 
@@ -441,14 +445,20 @@ class App:
         self._fit_job = None
         if not self.board_area.winfo_exists():
             return
+        win_w = self.root.winfo_width()
+        if win_w > 200 and hasattr(self, "side_panel"):
+            side_w = max(280, min(380, int(win_w * 0.27)))
+            self.side_panel.configure(width=side_w)
+            self.blurb.configure(wraplength=max(220, side_w - 40))
         width = self.board_area.winfo_width()
         height = self.board_area.winfo_height()
         if width < 100 or height < 100:
             return
-        size = min(width - 40, max(100, height - 4), 720)
-        size = max(360, size)
+        eval_w = 24 if self.evalbar.winfo_ismapped() else 0
+        size = min(width - eval_w - 16, max(100, height - 4), 760)
+        size = max(320, size)
         size -= size % 8
-        if abs(size - self.board_view.size) < 16:
+        if abs(size - self.board_view.size) < 8:
             return
         self.board_view.set_size(size)
         self.evalbar.configure(height=size)
@@ -1226,6 +1236,7 @@ class App:
                 existing.destroy()
             except tk.TclError:
                 pass
+        opening = self.openings.identify(self.moves_san)
         window = ReviewWindow(
             self.root,
             self.board,
@@ -1238,6 +1249,8 @@ class App:
             theme_name=self.board_theme,
             result_text=self.final_result or "Current game",
             engine_missing=self.engine_missing,
+            opening_name=opening["name"] if opening else "",
+            opening_idea=opening["idea"] if opening else "",
         )
         window.bind("<Destroy>", lambda _e, k="review": self.window_refs.pop(k, None))
         self.window_refs["review"] = window
@@ -1271,6 +1284,31 @@ class App:
         )
         window.bind("<Destroy>", lambda _e, k="puzzles": self.window_refs.pop(k, None))
         self.window_refs["puzzles"] = window
+
+    def open_bot_picker(self) -> None:
+        if self._reuse("bot_picker"):
+            return
+        window = BotPickerWindow(
+            self.root,
+            current_bot=self.bot,
+            current_side=self.side_var.get(),
+            on_select=self._apply_bot_choice,
+        )
+        window.bind("<Destroy>", lambda _e, k="bot_picker": self.window_refs.pop(k, None))
+        self.window_refs["bot_picker"] = window
+
+    def _apply_bot_choice(self, bot: dict, side: str) -> None:
+        self.bot = bot
+        self.bot_var.set(bot_label(bot))
+        self.blurb.config(text=bot["blurb"])
+        self.opp_card.name_label.config(text=bot["name"])
+        self.opp_card.elo = bot["elo"]
+        self.opp_card.sub_label.config(text=self.opp_card._subtitle())
+        chosen_side = (
+            self.rng.choice(("White", "Black")) if side == "Random" else side
+        )
+        self.side_var.set(chosen_side)
+        self.new_game()
 
     def open_stats(self) -> None:
         if self._reuse("stats"):

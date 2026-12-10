@@ -43,7 +43,8 @@ class LessonWindow(tk.Toplevel):
         self.title("Lessons")
         self.configure(bg=theme.BG)
         self.geometry("1190x750")
-        self.minsize(1050, 680)
+        self.minsize(880, 580)
+        self._fit_job = None
         self.profile = profile
         self.on_progress = on_progress
         self.theme_name = theme_name
@@ -112,6 +113,8 @@ class LessonWindow(tk.Toplevel):
             font=theme.FONT_SM, wraplength=520, justify="left",
         )
         self.position_note.pack(fill="x", pady=(6, 0))
+        self._body = body
+        body.bind("<Configure>", self._on_resize)
 
         right = tk.Frame(body, bg=theme.PANEL, width=360)
         right.pack(side="left", fill="both", expand=True)
@@ -150,6 +153,28 @@ class LessonWindow(tk.Toplevel):
         flat_button(buttons, "Reset step", self.reset_step).pack(side="left", padx=6)
         self.next_btn = flat_button(buttons, "Next step", self.next_step, accent=True)
         self.next_btn.pack(side="right")
+
+    def _on_resize(self, _event=None) -> None:
+        if self._fit_job is not None:
+            try:
+                self.after_cancel(self._fit_job)
+            except Exception:
+                pass
+        self._fit_job = self.after(40, self._fit_board)
+
+    def _fit_board(self) -> None:
+        self._fit_job = None
+        if self.closed or not self._body.winfo_exists():
+            return
+        w = self._body.winfo_width() - 245 - 320 - 48
+        h = self._body.winfo_height() - 44
+        if w < 100 or h < 100:
+            return
+        size = max(320, min(w, h, 640))
+        size -= size % 8
+        if abs(size - self.board_view.size) >= 8:
+            self.board_view.set_size(size)
+            self.position_note.configure(wraplength=size)
 
     def _close(self) -> None:
         self.destroy()

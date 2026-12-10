@@ -95,6 +95,7 @@ class BoardView(tk.Canvas):
         self._arrows: list[tuple[int, int, str]] = []
         self._hover: int | None = None
         self._animating = False
+        self._anim_state: tuple[chess.Board, chess.Move | None, object] | None = None
         self._skip: set[int] = set()
         self._piece_items: dict[int, int] = {}
         self._promo: dict | None = None
@@ -159,6 +160,7 @@ class BoardView(tk.Canvas):
         px -= px % 8
         if px == self.size:
             return
+        self._flush_animation()
         self.cancel()
         self.size = px
         self.sq = px // 8
@@ -196,6 +198,7 @@ class BoardView(tk.Canvas):
     def show(self, board: chess.Board, last_move=None) -> None:
         self.tween.cancel()
         self._animating = False
+        self._anim_state = None
         self._skip = set()
         self._drag = None
         self._hover = None
@@ -381,11 +384,32 @@ class BoardView(tk.Canvas):
             {move.to_square for move in self.board.legal_moves if move.from_square == square}
         )
 
+    def _flush_animation(self) -> None:
+        if not self._animating and self._anim_state is None:
+            return
+        self.tween.cancel()
+        state = self._anim_state
+        self._anim_state = None
+        self._animating = False
+        self._skip = set()
+        self.delete("float")
+        if state is not None:
+            after, move, on_done = state
+            self.board = after
+            self.last_move = move
+            self.redraw()
+            if on_done is not None:
+                on_done()
+        else:
+            self.redraw()
+
     def _on_press(self, event) -> None:
         self.focus_set()
         if self._promo is not None:
             self._promotion_click(event)
             return
+        if self.interactive and self._animating:
+            self._flush_animation()
         if not self._can_touch():
             return
         square = self.square_at(event.x, event.y)
@@ -537,6 +561,7 @@ class BoardView(tk.Canvas):
             self.redraw()
             return
         self._animating = True
+        self._anim_state = None
 
         def frame(_t, raw):
             t = ease_in_out(raw)
@@ -591,6 +616,8 @@ class BoardView(tk.Canvas):
             or self._drag is not None
             or self.selected is not None
         )
+        self._flush_animation()
+        self._pending_start_xy = None
         if self._promo is not None:
             self._close_promotion()
         if self._drag is not None:
@@ -733,6 +760,7 @@ class BoardView(tk.Canvas):
         start_xy = start_xy or self._pending_start_xy
         self._pending_start_xy = None
         self._animating = True
+        self._anim_state = (after, move, on_done)
         self.board = before
         self.last_move = None
 
@@ -826,6 +854,7 @@ class BoardView(tk.Canvas):
 
     def _finish_animation(self, after, move, on_done) -> None:
         self._animating = False
+        self._anim_state = None
         self._skip = set()
         self.delete("float")
         self.board = after

@@ -68,23 +68,36 @@ class PlayerCard(tk.Frame):
         glyph: str = "\u265f",
         colour: str = theme.ACCENT,
         you: bool = False,
+        on_click=None,
+        hint: str = "",
     ):
         super().__init__(master, bg=theme.PANEL)
         self.you = you
         self.name = name
         self.elo = elo
         self.side: bool | None = None
+        self.on_click = on_click
+        self.hint = hint
 
         self.avatar = Avatar(self, glyph, colour, size=36)
         self.avatar.pack(side="left", padx=(10, 8), pady=6)
 
         text = tk.Frame(self, bg=theme.PANEL)
         text.pack(side="left", fill="both", expand=True, pady=5)
+        name_row = tk.Frame(text, bg=theme.PANEL)
+        name_row.pack(fill="x")
         self.name_label = tk.Label(
-            text, text=name, bg=theme.PANEL, fg=theme.TEXT,
+            name_row, text=name, bg=theme.PANEL, fg=theme.TEXT,
             font=theme.FONT_B, anchor="w",
         )
-        self.name_label.pack(fill="x")
+        self.name_label.pack(side="left")
+        self.hint_label = None
+        if hint:
+            self.hint_label = tk.Label(
+                name_row, text=hint, bg=theme.PANEL_2, fg=theme.ACCENT,
+                font=theme.FONT_XS, padx=6, pady=1,
+            )
+            self.hint_label.pack(side="left", padx=(8, 0))
         self.sub_label = tk.Label(
             text, text=self._subtitle(), bg=theme.PANEL, fg=theme.MUTED,
             font=theme.FONT_XS, anchor="w",
@@ -110,6 +123,17 @@ class PlayerCard(tk.Frame):
         self.thinking.pack(anchor="e")
         self._dots_job = None
         self._dots_step = 0
+        if on_click is not None:
+            self._bind_click(self)
+
+    def _bind_click(self, widget) -> None:
+        try:
+            widget.configure(cursor="hand2")
+        except tk.TclError:
+            pass
+        widget.bind("<Button-1>", lambda _e: self.on_click())
+        for child in widget.winfo_children():
+            self._bind_click(child)
 
     def _subtitle(self) -> str:
         if self.you:

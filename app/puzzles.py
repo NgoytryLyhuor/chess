@@ -97,7 +97,8 @@ class PuzzleWindow(tk.Toplevel):
         self.title("Puzzles")
         self.configure(bg=theme.BG)
         self.geometry("980x660")
-        self.minsize(900, 620)
+        self.minsize(780, 540)
+        self._fit_job = None
         self.worker = worker
         self.profile = profile
         self.on_solved = on_solved
@@ -148,6 +149,8 @@ class PuzzleWindow(tk.Toplevel):
             animation_speed=self.animation_speed,
         )
         self.board_view.pack()
+        self._body = body
+        body.bind("<Configure>", self._on_resize)
 
         right = tk.Frame(body, bg=theme.PANEL, width=400)
         right.pack(side="left", fill="both", expand=True, padx=(14, 0))
@@ -201,6 +204,27 @@ class PuzzleWindow(tk.Toplevel):
         self.progress.pack(side="right")
 
     # ------------------------------------------------------------- helpers
+    def _on_resize(self, _event=None) -> None:
+        if self._fit_job is not None:
+            try:
+                self.after_cancel(self._fit_job)
+            except Exception:
+                pass
+        self._fit_job = self.after(40, self._fit_board)
+
+    def _fit_board(self) -> None:
+        self._fit_job = None
+        if self.closed or not self._body.winfo_exists():
+            return
+        w = self._body.winfo_width() - 340 - 36
+        h = self._body.winfo_height() - 16
+        if w < 100 or h < 100:
+            return
+        size = max(320, min(w, h, 640))
+        size -= size % 8
+        if abs(size - self.board_view.size) >= 8:
+            self.board_view.set_size(size)
+
     def _close(self) -> None:
         self.destroy()
 
