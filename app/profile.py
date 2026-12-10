@@ -70,7 +70,13 @@ class Profile:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             if isinstance(raw, dict):
                 self.data = _merge(DEFAULT, raw)
-        except (FileNotFoundError, json.JSONDecodeError, OSError):
+        except ValueError:  # bad JSON or bad bytes: keep the file, start fresh
+            try:
+                self.path.replace(self.path.with_suffix(".bad"))
+            except OSError:
+                pass
+            self.data = copy.deepcopy(DEFAULT)
+        except OSError:  # missing or unreadable
             self.data = copy.deepcopy(DEFAULT)
 
     def save(self) -> None:

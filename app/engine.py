@@ -19,7 +19,13 @@ def parse_info(info) -> dict:
     score = info["score"].pov(chess.WHITE)
     mate = score.mate()
     if mate is not None:
-        cp = (MATE_CP - abs(mate)) * (1 if mate > 0 else -1)
+        # mate == 0 means the game is already over: python-chess uses 0 both for
+        # "White is checkmated" and "White just gave mate", so tell them apart.
+        if mate == 0:
+            sign = 1 if score == chess.engine.MateGiven else -1
+        else:
+            sign = 1 if mate > 0 else -1
+        cp = (MATE_CP - abs(mate)) * sign
     else:
         cp = score.score()
     pv = list(info.get("pv") or [])
@@ -33,6 +39,8 @@ def parse_info(info) -> dict:
 
 
 def eval_text(cp: int, mate: int | None) -> str:
+    if mate == 0:
+        return "1-0" if cp > 0 else "0-1"  # game already decided by checkmate
     if mate is not None:
         return f"M{abs(mate)}" if mate > 0 else f"-M{abs(mate)}"
     value = cp / 100.0

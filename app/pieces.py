@@ -37,6 +37,12 @@ FONTS = [
     r"C:\Windows\Fonts\seguisym.ttf",
     r"C:\Windows\Fonts\segoeuisl.ttf",
     r"C:\Windows\Fonts\arial.ttf",
+    # macOS / Linux fallbacks (the chess glyphs are in these fonts)
+    "/System/Library/Fonts/Apple Symbols.ttf",
+    "/Library/Fonts/Arial Unicode.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
 ]
 
 STYLES = {

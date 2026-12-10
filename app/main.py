@@ -915,7 +915,7 @@ class App:
         self.push(result)
 
     def check_game_over(self) -> bool:
-        outcome = self.board.outcome()
+        outcome = self.board.outcome(claim_draw=True)
         if outcome is None:
             return False
         self.game_over = True

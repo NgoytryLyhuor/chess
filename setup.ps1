@@ -38,7 +38,7 @@ if (Test-Path $engine) {
 # 3. Sanity check ----------------------------------------------------------
 Write-Host "[3/3] Checking the engine..."
 python -c "import chess.engine; e = chess.engine.SimpleEngine.popen_uci(r'engine\stockfish.exe'); print('   Engine:', e.id.get('name')); e.quit()"
-python -c "from app import pieces; pieces.ensure_generated(); print('   Piece images ready.')"
+python -c "from app import sound, pieces; sound.ensure_generated(); pieces._font_file(); print('   Sounds and piece font ready.')"
 
 Write-Host ""
 Write-Host "Done. Start the game with run.bat" -ForegroundColor Green
