@@ -13,6 +13,7 @@ import tkinter as tk
 from pathlib import Path
 
 import chess
+import chess.pgn
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -23,7 +24,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.main import App  # noqa: E402
+from app.paths import GAMES_DIR  # noqa: E402
 from app.profile import Profile  # noqa: E402
+from app.review import ReviewWindow  # noqa: E402
 
 FAILED = 0
 
@@ -75,6 +78,10 @@ def main() -> int:
     check(app.game_over, "game finished by mate")
     check(app.recorded, "game recorded to profile")
     check(app.profile.data["games"] == 1, "profile counted the game")
+    saved_game = max(GAMES_DIR.glob("*.pgn"), key=lambda path: path.stat().st_mtime)
+    with saved_game.open(encoding="utf-8") as stream:
+        pgn_game = chess.pgn.read_game(stream)
+    check(pgn_game.headers.get("Result") == "0-1", "completed PGN records the winner")
 
     print("review")
     app.open_review()
@@ -83,6 +90,27 @@ def main() -> int:
     check(review is not None, "review window opened")
     if review is not None:
         check(len(review.rows) == 4, "review table has 4 moves")
+        class GraphCapture:
+            def set_values(self, values, selected=None):
+                self.values = values
+                self.selected = selected
+
+        graph_capture = GraphCapture()
+        graph_probe = type("GraphProbe", (), {})()
+        graph_probe.evals = {0: {"cp": 10}}
+        graph_probe.rows = [
+            {"eval_after": None},
+            {"eval_after": {"cp": -20}},
+        ]
+        graph_probe.selected_ply = None
+        graph_probe.graph = graph_capture
+        ReviewWindow._render_graph(graph_probe)
+        check(
+            graph_capture.values[0] is not None
+            and graph_capture.values[1] is None
+            and graph_capture.values[2] is not None,
+            "missing review evaluations remain graph gaps",
+        )
         review.select(3)
         check(review.selected_ply == 3, "selecting a move replays it")
         review.analyse()
@@ -113,6 +141,20 @@ def main() -> int:
         check(lessons.step_solved, "second lesson move accepted")
         lessons.next_step()
         check(app.profile.lesson_done("board"), "lesson completion saved")
+        lessons.open_lesson(2)
+        pump(root, 0.75)
+        check(lessons.lesson_index == 2, "manual lesson selection cancels auto-advance")
+
+        promotion_board = chess.Board("4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
+        lessons.board = promotion_board
+        lessons.expected = [chess.Move.from_uci("a7a8n")]
+        lessons.step_solved = False
+        lessons.board_view.show(promotion_board, None)
+        check(
+            lessons._on_move(chess.A7, chess.A8, chess.KNIGHT)
+            and lessons.board.piece_at(chess.A8).piece_type == chess.KNIGHT,
+            "lesson accepts the selected underpromotion",
+        )
         if lessons.winfo_exists():
             lessons.destroy()
         pump(root, 0.2)
@@ -130,6 +172,21 @@ def main() -> int:
         puzzles.on_square(chess.A8)
         check(puzzles.solved, "solution move accepted")
         check(app.profile.data["puzzles_solved"] == 1, "puzzle solve saved")
+        promotion_board = chess.Board("4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
+        puzzles.board = promotion_board
+        puzzles.puzzle = {**puzzles.puzzle, "fen": promotion_board.fen()}
+        puzzles.solution = [chess.Move.from_uci("a7a8n")]
+        puzzles.best = puzzles.solution[0]
+        puzzles.eval_before = {"cp": 0, "best": puzzles.best}
+        puzzles.ready = True
+        puzzles.solved = False
+        puzzles.wrong = False
+        puzzles.board_view.show(promotion_board, None)
+        check(
+            puzzles._on_move(chess.A7, chess.A8, chess.KNIGHT)
+            and puzzles.board.piece_at(chess.A8).piece_type == chess.KNIGHT,
+            "puzzle accepts the selected underpromotion",
+        )
         puzzles.next_puzzle()
         check(puzzles.index == 1, "next puzzle works")
         ready = pump_until(root, lambda: puzzles.ready or puzzles.closed, 30)
@@ -158,8 +215,21 @@ def main() -> int:
     check(stats is not None, "stats window opened")
     if stats is not None:
         text = stats.text.get("1.0", "end")
-        check("Puzzles solved: 2" in text, "stats shows puzzles")
+        check("Puzzles solved: 3" in text, "stats shows puzzles")
         check("Pawn" in text or "games" in text, "stats shows games")
+        app.profile.data["bots"] = {
+            "Numeric": {"elo": 1200, "w": 1, "l": 0, "d": 0},
+            "Malformed": {"elo": "not-an-elo", "w": "bad", "l": None},
+        }
+        app.profile.data["history"] = [None, {"rating": "broken", "delta": "bad"}]
+        app.profile.data["puzzles_solved"] = "not-a-count"
+        app.profile.data["lessons_done"] = [["nested", "invalid"]]
+        try:
+            stats.refresh()
+            malformed_profile_safe = "Malformed" in stats.text.get("1.0", "end")
+        except Exception:
+            malformed_profile_safe = False
+        check(malformed_profile_safe, "stats tolerates malformed profile entries")
         if stats.winfo_exists():
             stats.destroy()
         pump(root, 0.2)
@@ -185,6 +255,15 @@ def main() -> int:
             settings.destroy()
 
     app.on_close()
+    app.worker.join(timeout=10)
+    check(not app.worker.is_alive(), "engine worker stops on app close")
+    process_exited = False
+    if app.worker.engine is not None:
+        try:
+            process_exited = app.worker.engine._engine.returncode.result(timeout=5) == 0
+        except Exception:
+            process_exited = False
+    check(process_exited, "Stockfish process exits on app close")
     tmp.cleanup()
     print()
     if FAILED:

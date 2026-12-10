@@ -652,6 +652,7 @@ class BoardView(tk.Canvas):
         self._promo = {
             "from": frm,
             "to": to,
+            "x": x,
             "start_row": start_row,
             "pieces": list(PROMOTION_PIECES),
         }
@@ -671,6 +672,10 @@ class BoardView(tk.Canvas):
     def _promotion_click(self, event) -> None:
         promo = self._promo
         if promo is None:
+            return
+        if not (promo["x"] <= event.x < promo["x"] + self.sq):
+            self._close_promotion()
+            self.redraw()
             return
         row = int(event.y // self.sq)
         index = row - promo["start_row"]

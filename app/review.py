@@ -307,12 +307,14 @@ class ReviewWindow(tk.Toplevel):
         self._render_graph()
 
     def _render_graph(self) -> None:
-        points: list[float] = []
+        points: list[float | None] = []
         start = self.evals.get(0)
-        points.append(win_percent(start["cp"]) if start else 50.0)
+        points.append(win_percent(start["cp"]) if start else None)
         for row in self.rows:
             evaluation = row.get("eval_after")
-            points.append(win_percent(evaluation["cp"]) if evaluation else 50.0)
+            points.append(
+                win_percent(evaluation["cp"]) if evaluation else None
+            )
         self.graph.set_values(points, self.selected_ply)
 
     def _bind_keys(self) -> None:

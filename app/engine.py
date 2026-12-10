@@ -100,7 +100,7 @@ class Worker(threading.Thread):
         self._jobs: list = []
         self._counter = itertools.count()
         self._cv = threading.Condition()
-        self._stop = False
+        self._stop_requested = False
 
     def submit(self, priority: int, job, done) -> None:
         with self._cv:
@@ -115,20 +115,23 @@ class Worker(threading.Thread):
             self.ready.set()
             return
         self.ready.set()
-        while True:
-            with self._cv:
-                while not self._jobs and not self._stop:
-                    self._cv.wait()
-                if self._stop:
-                    return
-                _, _, job, done = heapq.heappop(self._jobs)
-            try:
-                result = job(self.engine)
-            except Exception as exc:
-                result = exc
-            self.results.put((done, result))
+        try:
+            while True:
+                with self._cv:
+                    while not self._jobs and not self._stop_requested:
+                        self._cv.wait()
+                    if self._stop_requested:
+                        return
+                    _, _, job, done = heapq.heappop(self._jobs)
+                try:
+                    result = job(self.engine)
+                except Exception as exc:
+                    result = exc
+                self.results.put((done, result))
+        finally:
+            self.engine.close()
 
     def stop(self) -> None:
         with self._cv:
-            self._stop = True
+            self._stop_requested = True
             self._cv.notify()

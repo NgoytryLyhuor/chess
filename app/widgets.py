@@ -452,13 +452,15 @@ class EvalGraph(tk.Canvas):
             master, height=height, bg=theme.PANEL_2,
             highlightthickness=0, bd=0, cursor="hand2" if on_select else "arrow",
         )
-        self.values: list[float] = []
+        self.values: list[float | None] = []
         self.selected: int | None = None
         self.on_select = on_select
         self.bind("<Configure>", lambda _e: self._draw())
         self.bind("<Button-1>", self._click)
 
-    def set_values(self, values: list[float], selected: int | None = None) -> None:
+    def set_values(
+        self, values: list[float | None], selected: int | None = None
+    ) -> None:
         self.values = list(values)
         self.selected = selected
         self._draw()
@@ -488,38 +490,53 @@ class EvalGraph(tk.Canvas):
         self.create_line(
             pad, mid, width - pad, mid, fill=theme.BORDER, dash=(2, 4)
         )
-        if not self.values:
+        if not any(value is not None for value in self.values):
             self.create_text(
                 width / 2, height / 2, text="No evaluation data yet",
                 fill=theme.MUTED, font=theme.FONT_XS,
             )
             return
-        points = [
-            (self._x(i, width, pad), self._y(value, height, pad))
-            for i, value in enumerate(self.values)
-        ]
-        if len(points) >= 2:
-            area = points + [
-                (points[-1][0], mid), (points[0][0], mid)
-            ]
-            self.create_polygon(
-                [coord for point in area for coord in point],
-                fill=theme.ACCENT_DARK, stipple="gray50", outline="",
-            )
-            self.create_line(
-                [coord for point in points for coord in point],
-                fill=theme.ACCENT, width=2, smooth=False,
-            )
-        for x, y in points:
-            self.create_oval(x - 2, y - 2, x + 2, y + 2, fill=theme.ACCENT, outline="")
-        if self.selected is not None and 0 <= self.selected < len(self.values):
+        runs: list[list[tuple[int, tuple[float, float]]]] = []
+        current: list[tuple[int, tuple[float, float]]] = []
+        for index, value in enumerate(self.values):
+            if value is None:
+                if current:
+                    runs.append(current)
+                    current = []
+                continue
+            current.append((index, (self._x(index, width, pad), self._y(value, height, pad))))
+        if current:
+            runs.append(current)
+
+        selected_point = None
+        for run in runs:
+            points = [point for _, point in run]
+            if len(points) >= 2:
+                area = points + [(points[-1][0], mid), (points[0][0], mid)]
+                self.create_polygon(
+                    [coord for point in area for coord in point],
+                    fill=theme.ACCENT_DARK, stipple="gray50", outline="",
+                )
+                self.create_line(
+                    [coord for point in points for coord in point],
+                    fill=theme.ACCENT, width=2, smooth=False,
+                )
+            for index, (x, y) in run:
+                self.create_oval(
+                    x - 2, y - 2, x + 2, y + 2,
+                    fill=theme.ACCENT, outline="",
+                )
+                if index == self.selected:
+                    selected_point = (x, y)
+
+        if self.selected is not None and selected_point is not None:
             x = self._x(self.selected, width, pad)
             self.create_line(
                 x, pad, x, height - pad, fill=theme.TEXT, width=1
             )
             self.create_oval(
-                x - 4, points[self.selected][1] - 4,
-                x + 4, points[self.selected][1] + 4,
+                x - 4, selected_point[1] - 4,
+                x + 4, selected_point[1] + 4,
                 fill=theme.TEXT, outline="",
             )
 

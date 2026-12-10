@@ -6,6 +6,7 @@ import tkinter as tk
 from pathlib import Path
 
 import chess
+import chess.pgn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
@@ -87,11 +88,17 @@ def test_black_and_mate(root):
     pump(root, 0.4)
     print("game over:", app.game_over, "| status:", app.status.cget("text"))
     assert app.game_over, "mate was not detected"
-    saved = sorted((ROOT / "games").glob("*.pgn"))
+    saved = sorted((ROOT / "games").glob("*.pgn"), key=lambda path: path.stat().st_mtime)
     print("saved games:", len(saved))
     assert saved, "PGN was not saved"
     print("last pgn:", saved[-1].name)
+    with saved[-1].open(encoding="utf-8") as stream:
+        pgn_game = chess.pgn.read_game(stream)
+    assert pgn_game.headers.get("Result") == "0-1", pgn_game.headers
     app.on_close()
+    app.worker.join(timeout=10)
+    assert not app.worker.is_alive(), "engine worker did not stop"
+    assert app.worker.engine._engine.returncode.result(timeout=5) == 0
     print("black + mate OK")
 
 

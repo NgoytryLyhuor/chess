@@ -337,7 +337,7 @@ class PuzzleWindow(tk.Toplevel):
             for move in self.board.legal_moves
         ):
             return False
-        self._attempt(frm, to)
+        self._attempt(frm, to, promotion)
         return True
 
     def on_square(self, square: int) -> None:
@@ -360,15 +360,22 @@ class PuzzleWindow(tk.Toplevel):
             self.targets = []
             self.board_view.clear_selection()
 
-    def _attempt(self, frm: int, to: int) -> None:
+    def _attempt(self, frm: int, to: int, promotion=None) -> None:
         options = [
             m for m in self.board.legal_moves
             if m.from_square == frm and m.to_square == to
         ]
         if not options:
             return
-        move = options[0]
-        if len(options) > 1 and any(m.promotion for m in options):
+        move = next(
+            (m for m in options if m.promotion == promotion), None
+        ) if promotion is not None else None
+        if move is None and len(options) > 1 and any(m.promotion for m in options):
+            first = self.solution[0] if self.solution else None
+            move = next(
+                (m for m in options if first is not None and m == first), None
+            )
+        if move is None:
             move = next(
                 (m for m in options if m.promotion == chess.QUEEN), options[0]
             )

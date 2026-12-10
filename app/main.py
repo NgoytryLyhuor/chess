@@ -936,7 +936,12 @@ class App:
         )
         self.set_status(self.final_result, self.final_status_color)
         self.log(f"Game over - {title} by {reason.lower()}.", tag)
-        self.save_pgn()
+        pgn_result = (
+            "1/2-1/2"
+            if outcome_win is None
+            else "1-0" if outcome_win == chess.WHITE else "0-1"
+        )
+        self.save_pgn(pgn_result)
         self.record_game(score)
         before, after = self.last_rating
         detail = f"Rating {before} \u2192 {after} ({self.last_delta:+d})"

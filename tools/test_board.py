@@ -167,6 +167,28 @@ def test_promotion(root) -> None:
     check(h.calls == [(chess.A7, chess.A8, chess.QUEEN)], "choosing the queen commits")
     h.view.destroy()
 
+    h = Harness(root, animate=False, auto_queen=False)
+    h.view.show(board, None)
+    h.view._open_promotion(chess.A7, chess.A8)
+    picker_x = h.view._promo["x"]
+    outside_x = int(picker_x + 2 * h.view.sq)
+    outside_y = (h.view._promo["start_row"] + 1) * h.view.sq + h.view.sq // 2
+    h.view.event_generate("<Button-1>", x=outside_x, y=outside_y)
+    root.update()
+    check(h.view._promo is None, "click outside promotion picker cancels it")
+    check(not h.calls, "click outside picker does not promote")
+    h.view._open_promotion(chess.A7, chess.A8)
+    knight_y = (h.view._promo["start_row"] + 3) * h.view.sq + h.view.sq // 2
+    h.view.event_generate(
+        "<Button-1>", x=int(picker_x + h.view.sq // 2), y=knight_y
+    )
+    root.update()
+    check(
+        h.calls == [(chess.A7, chess.A8, chess.KNIGHT)],
+        "choosing the knight promotion commits an underpromotion",
+    )
+    h.view.destroy()
+
 
 def test_animation_off(root) -> None:
     print("animation off")
