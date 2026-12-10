@@ -65,18 +65,15 @@ FONT_XS = ("Segoe UI", 8)
 FONT_B = ("Segoe UI Semibold", 10)
 FONT_H = ("Segoe UI Semibold", 12)
 FONT_TITLE = ("Segoe UI", 16, "bold")
-FONT_TITLE_SM = ("Segoe UI Semibold", 13)
 FONT_BIG = ("Segoe UI", 22, "bold")
-FONT_HUGE = ("Segoe UI", 30, "bold")
 FONT_MONO = ("Consolas", 10)
 FONT_ICON = ("Segoe UI Emoji", 15)
-FONT_ICON_SM = ("Segoe UI Emoji", 11)
 
 SQ = 70
 BOARD_PX = SQ * 8
 
 RAIL_W = 58
-SIDE_PANEL_W = 328
+SIDE_PANEL_W = 340
 
 # Animation durations in milliseconds.
 ANIM_SPEEDS = {"off": 0, "fast": 90, "normal": 150, "slow": 240}

@@ -585,7 +585,12 @@ class BoardView(tk.Canvas):
             return True
         return False
 
-    def cancel(self) -> None:
+    def cancel(self) -> str | None:
+        had_active = (
+            self._promo is not None
+            or self._drag is not None
+            or self.selected is not None
+        )
         if self._promo is not None:
             self._close_promotion()
         if self._drag is not None:
@@ -595,6 +600,7 @@ class BoardView(tk.Canvas):
         self.targets = []
         self._hover = None
         self.redraw()
+        return "break" if had_active else None
 
     def clear_selection(self) -> None:
         """Compatibility helper used by the lesson and puzzle screens."""

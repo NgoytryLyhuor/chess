@@ -93,6 +93,8 @@ class App:
         self.selected: int | None = None
         self.targets: list[int] = []
         self.game_over = False
+        self.final_result = ""
+        self.final_status_color = theme.TEXT
         self.thinking = False
         self.generation = 0
         self.moves_san: list[str] = []
@@ -103,9 +105,11 @@ class App:
         self._error_shown = False
         self.recorded = True
         self.final_result = ""
+        self.final_status_color = theme.TEXT
         self.last_delta = 0
         self.last_rating: tuple[int, int] = (self.profile.rating, self.profile.rating)
         self.window_refs: dict[str, tk.Toplevel] = {}
+        self._review_generation: int | None = None
         self.preview_ply: int | None = None
         self._bot_after = None
         self._fit_job = None
@@ -253,7 +257,7 @@ class App:
         flat_button(buttons, "Resign", self.resign).pack(side="left", padx=(5, 0))
 
     def _build_side_panel(self, body) -> None:
-        side = tk.Frame(body, bg=theme.PANEL, width=340)
+        side = tk.Frame(body, bg=theme.PANEL, width=theme.SIDE_PANEL_W)
         side.pack(side="right", fill="y", padx=(10, 0))
         side.pack_propagate(False)
 
@@ -363,6 +367,7 @@ class App:
         for text in ("White", "Black"):
             tk.Radiobutton(
                 side, text=text, value=text, variable=self.side_var,
+                command=self.on_side_changed,
                 bg=theme.PANEL, fg=theme.TEXT, selectcolor=theme.PANEL_2,
                 activebackground=theme.PANEL, activeforeground=theme.TEXT,
                 font=theme.FONT_SM,
@@ -449,7 +454,16 @@ class App:
         self.evalbar.configure(height=size)
         self.update_eval_bar(self.evals.get(len(self.board.move_stack)))
 
+    _KEY_SEQUENCES = (
+        "<Left>", "<Right>", "<Home>", "<End>",
+        "<Key-f>", "<Key-F>", "<Key-n>", "<Key-N>",
+        "<Key-u>", "<Key-U>", "<Key-h>", "<Key-H>",
+        "<Escape>",
+    )
+
     def _bind_keys(self) -> None:
+        for seq in self._KEY_SEQUENCES:
+            self.root.unbind(seq)
         if not bool(
             self.profile.setting(
                 "keyboard_shortcuts", DEFAULT_SETTINGS["keyboard_shortcuts"]
@@ -473,7 +487,10 @@ class App:
         self.root.bind("<Key-U>", lambda e: key(e, self.undo))
         self.root.bind("<Key-h>", lambda e: key(e, self.hint))
         self.root.bind("<Key-H>", lambda e: key(e, self.hint))
-        self.root.bind("<Escape>", lambda e: key(e, self.go_live))
+        self.root.bind(
+            "<Escape>",
+            lambda e: key(e, self.go_live) if self.preview_ply is not None else None,
+        )
 
     # ------------------------------------------------------------ helpers
     def poll(self) -> None:
@@ -622,6 +639,8 @@ class App:
         self.selected = None
         self.targets = []
         self.game_over = False
+        self.final_result = ""
+        self.final_status_color = theme.TEXT
         self.thinking = False
         self.preview_ply = None
         self.moves_san = []
@@ -629,6 +648,7 @@ class App:
         self.commented = set()
         self.recorded = False
         self.final_result = ""
+        self.final_status_color = theme.TEXT
         self.last_delta = 0
         self.last_rating = (self.profile.rating, self.profile.rating)
         self.human = chess.WHITE if self.side_var.get() == "White" else chess.BLACK
@@ -669,6 +689,15 @@ class App:
             self.bot_turn()
         self._play("start")
 
+    def on_side_changed(self) -> None:
+        side = self.side_var.get()
+        if not self.moves_san and not self.game_over:
+            desired = chess.WHITE if side == "White" else chess.BLACK
+            if desired != self.human:
+                self.new_game()
+            return
+        self.log(f"Side set to {side}. Press New game to start.", "info")
+
     def on_bot_changed(self, _event=None) -> None:
         name = self.bot_var.get()
         for bot in BOTS:
@@ -688,7 +717,12 @@ class App:
     # ---------------------------------------------------------- move input
     def on_square(self, square: int) -> None:
         """Legacy click-click entry point (also used by the automated tests)."""
-        if self.game_over or self.thinking or self.engine_missing:
+        if (
+            self.game_over
+            or self.thinking
+            or self.engine_missing
+            or self.preview_ply is not None
+        ):
             return
         if self.board.turn != self.human:
             return
@@ -775,16 +809,17 @@ class App:
         self.targets = []
         self.thinking = False
         self.preview_ply = None
+        self.live_banner.place_forget()
         self.board_view.arrow = None
         self.opp_card.set_thinking(False)
         self.render_moves()
         self.update_opening()
         self.update_cards()
         self.board_view.animate_move(before, move, self.board)
-        self.ensure_eval()
 
         if self.check_game_over():
             return
+        self.ensure_eval()
         if self.board.turn == self.human:
             self.set_status("Your move")
             self._sync_lock()
@@ -876,7 +911,7 @@ class App:
         self.game_over = True
         self.thinking = False
         self.opp_card.set_thinking(False)
-        self._sync_lock()
+        self._show_live(restore_status=False)
         outcome_win = outcome.winner
         if outcome_win is None:
             title, tag, score = "Draw", "info", 0.5
@@ -885,11 +920,11 @@ class App:
         else:
             title, tag, score = f"{self.bot['name']} won", "bad", 0.0
         reason = outcome.termination.name.replace("_", " ").title()
-        self.final_result = f"{title} ({reason})"
-        self.set_status(
-            f"{title}  ({reason})",
-            theme.ACCENT if outcome_win == self.human else theme.RED,
+        self.final_result = f"{title}  ({reason})"
+        self.final_status_color = (
+            theme.ACCENT if outcome_win == self.human else theme.RED
         )
+        self.set_status(self.final_result, self.final_status_color)
         self.log(f"Game over - {title} by {reason.lower()}.", tag)
         self.save_pgn()
         self.record_game(score)
@@ -1043,6 +1078,8 @@ class App:
         if self.board.move_stack and self.board.turn != self.human:
             self.board.pop()
         self.game_over = False
+        self.final_result = ""
+        self.final_status_color = theme.TEXT
         self.thinking = False
         self.preview_ply = None
         self.selected = None
@@ -1084,8 +1121,9 @@ class App:
         self._cancel_bot()
         self.game_over = True
         self.final_result = "You resigned"
-        self.live_banner.place_forget()
-        self.set_status("You resigned", theme.RED)
+        self.final_status_color = theme.RED
+        self._show_live(restore_status=False)
+        self.set_status(self.final_result, self.final_status_color)
         self.log("You resigned - start a new game when you are ready.", "bad")
         self.save_pgn("0-1" if self.human == chess.WHITE else "1-0")
         self.record_game(0.0)
@@ -1128,17 +1166,22 @@ class App:
         )
         self.render_moves()
 
-    def go_live(self) -> None:
-        if self.preview_ply is None:
-            return
+    def _show_live(self, restore_status: bool = True) -> None:
         self.preview_ply = None
         self.live_banner.place_forget()
         self.board_view.show(self.board, self.last_move)
         self._sync_lock()
-        if self.game_over:
-            return
-        self._base_status()
         self.render_moves()
+        if restore_status:
+            if self.game_over:
+                self.set_status(self.final_result, self.final_status_color)
+            else:
+                self._base_status()
+
+    def go_live(self) -> None:
+        if self.preview_ply is None:
+            return
+        self._show_live(restore_status=True)
 
     def _nav(self, delta: int) -> None:
         total = len(self.moves_san)
@@ -1172,8 +1215,17 @@ class App:
         if not self.moves_san:
             self.log("Play at least one move before opening the review.", "info")
             return
-        if self._reuse("review"):
-            return
+        existing = self.window_refs.get("review")
+        if existing is not None and existing.winfo_exists():
+            if self._review_generation == self.generation:
+                existing.lift()
+                existing.focus_force()
+                return
+            self.window_refs.pop("review", None)
+            try:
+                existing.destroy()
+            except tk.TclError:
+                pass
         window = ReviewWindow(
             self.root,
             self.board,
@@ -1189,6 +1241,7 @@ class App:
         )
         window.bind("<Destroy>", lambda _e, k="review": self.window_refs.pop(k, None))
         self.window_refs["review"] = window
+        self._review_generation = self.generation
 
     def practise_mistakes(self, rows: list[dict]) -> None:
         added = save_mistakes(rows)
@@ -1285,6 +1338,7 @@ class App:
         else:
             self.evalbar.pack_forget()
         self._refresh_coach_state()
+        self._bind_keys()
         self.log("Settings saved.", "info")
 
     def on_close(self) -> None:

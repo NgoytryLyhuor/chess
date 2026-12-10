@@ -33,7 +33,7 @@ The first start takes a couple of seconds while the engine wakes up.
   and marks squares; Esc cancels a selection.
 - **Smooth movement**: a 90/150/240 ms ease-out tween (off/fast/normal/slow),
   capture fade, both pieces moving when castling, and a small snap-back on an
-  illegal drop. Board size adapts to the window.
+  illegal drop. Main board size adapts to the window.
 - **15 bots** from ~250 to 2850 Elo (`Pip` ... `Stockfish`), each with a short
   description and its own thinking range. After the engine answers, the bot
   pauses for a realistic moment (Normal 0.7-1.4 s, with occasional deep thinks),
@@ -54,7 +54,7 @@ The first start takes a couple of seconds while the engine wakes up.
   Rematch / Review / Close buttons.
 - **Keyboard**: arrows step through moves, Home/End jump, F flip, N new game,
   U undo, H hint, Esc cancel/live.
-- Games are saved automatically as PGN in `games\`.
+- Completed games are saved automatically as PGN in `games\`.
 - Fully offline - Stockfish runs from `engine\stockfish.exe`.
 
 ### Study
@@ -80,8 +80,9 @@ The first start takes a couple of seconds while the engine wakes up.
 - **Board themes**: Green, Brown, Blue, Walnut and Slate, plus Classic and Neo
   procedural piece sets. Pieces are rendered locally at 3x supersampling.
 - **Locally synthesised sounds**: move, capture, castle, check, promotion,
-  illegal, start, win/lose/draw, low time and lesson/puzzle feedback, in quiet /
-  normal / loud volumes. WAVs are generated on first use; nothing is downloaded.
+  illegal, start, win/lose/draw and lesson/puzzle feedback, in quiet /
+  normal / loud volumes (Windows `winsound`). WAVs are generated on first use;
+  nothing is downloaded.
 - **Tabbed Settings**: General (bot speed, coach, eval bar, move ratings,
   shortcuts), Board (theme, piece set, animation speed and toggles) and Sound
   (volume and a test sound).
@@ -96,6 +97,7 @@ python tools\test_board.py        :: board geometry, click-click, drag, promotio
 python tools\smoke_test.py        :: real app: e4, bot reply, coach, hint, undo
 python tools\test_more.py         :: bot ladder, playing as Black, mate + PGN
 python tools\test_features.py     :: review, lessons, puzzles, stats, settings
+python tools\test_audit_regressions.py :: preview, side, shortcuts, review reuse regressions
 ```
 
 `test_board.py` and `validate_content.py` need no engine; the other end-to-end
@@ -148,7 +150,7 @@ app\
   theme.py     palette, fonts, board themes, animation and bot speeds
   paths.py     read/write locations for normal and packaged runs
 data\          lessons.json, openings.json, puzzles.json, profile.json (yours)
-docs\          screenshot
+docs\          screenshot and UX/UI audit
 engine\        stockfish.exe
 games\         saved PGN games
 tools\         validation, board unit tests and end-to-end tests

@@ -31,7 +31,6 @@ DEFAULT_SETTINGS = {
     "highlight_last": True,
     "auto_queen": True,
     "show_move_ratings": True,
-    "confirm_moves": False,
     "keyboard_shortcuts": True,
 }
 
