@@ -102,6 +102,14 @@ class PuzzleWindow(tk.Toplevel):
         self.profile = profile
         self.on_solved = on_solved
         self.theme_name = theme_name
+        if profile is not None:
+            self.piece_set = profile.setting("piece_set", "Classic")
+            self.animate = bool(profile.setting("animations", True))
+            self.animation_speed = profile.setting("animation_speed", "normal")
+        else:
+            self.piece_set = "Classic"
+            self.animate = True
+            self.animation_speed = "normal"
         self.engine_missing = engine_missing
         self.puzzles = load_puzzles(include_mine=True)
         self.index = 0
@@ -135,7 +143,9 @@ class PuzzleWindow(tk.Toplevel):
         left = tk.Frame(body, bg=theme.BG)
         left.pack(side="left", fill="y")
         self.board_view = BoardView(
-            left, size=520, on_click=self.on_square, theme_name=self.theme_name
+            left, size=520, on_move=self._on_move, theme_name=self.theme_name,
+            piece_set=self.piece_set, animate=self.animate,
+            animation_speed=self.animation_speed,
         )
         self.board_view.pack()
 
@@ -295,6 +305,17 @@ class PuzzleWindow(tk.Toplevel):
         self.progress.config(text=f"Solved on this profile: {solved}")
 
     # --------------------------------------------------------------- moves
+    def _on_move(self, frm: int, to: int, promotion=None) -> bool:
+        if not self.ready or self.solved or self.wrong or self.closed:
+            return False
+        if not any(
+            move.from_square == frm and move.to_square == to
+            for move in self.board.legal_moves
+        ):
+            return False
+        self._attempt(frm, to)
+        return True
+
     def on_square(self, square: int) -> None:
         if not self.ready or self.solved or self.wrong or self.closed:
             return
@@ -328,10 +349,11 @@ class PuzzleWindow(tk.Toplevel):
                 (m for m in options if m.promotion == chess.QUEEN), options[0]
             )
         san = self.board.san(move)
+        before = self.board.copy()
         self.board.push(move)
         self.selected = None
         self.targets = []
-        self.board_view.show(self.board, move)
+        self.board_view.animate_move(before, move, self.board)
         self.ready = False
         self._say(f"You played {san}. Checking...", "muted")
 

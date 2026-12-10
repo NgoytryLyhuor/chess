@@ -25,7 +25,7 @@ def pump(root, seconds: float) -> None:
 
 def main() -> int:
     root = tk.Tk()
-    app = App(root)
+    app = App(root, animate=False, bot_speed="instant")
 
     start = time.time()
     while not app.worker.ready.is_set() and time.time() - start < 20:

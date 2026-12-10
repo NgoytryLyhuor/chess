@@ -18,9 +18,21 @@ K_FACTOR = 32
 
 DEFAULT_SETTINGS = {
     "board_theme": "Green",
+    "piece_set": "Classic",
+    "animations": True,
+    "animation_speed": "normal",
+    "bot_speed": "normal",
     "coach": True,
     "sound": True,
+    "sound_volume": "normal",
     "show_eval": True,
+    "show_coords": True,
+    "show_legal": True,
+    "highlight_last": True,
+    "auto_queen": True,
+    "show_move_ratings": True,
+    "confirm_moves": False,
+    "keyboard_shortcuts": True,
 }
 
 DEFAULT = {

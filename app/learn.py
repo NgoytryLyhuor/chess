@@ -47,6 +47,14 @@ class LessonWindow(tk.Toplevel):
         self.profile = profile
         self.on_progress = on_progress
         self.theme_name = theme_name
+        if profile is not None:
+            self.piece_set = profile.setting("piece_set", "Classic")
+            self.animate = bool(profile.setting("animations", True))
+            self.animation_speed = profile.setting("animation_speed", "normal")
+        else:
+            self.piece_set = "Classic"
+            self.animate = True
+            self.animation_speed = "normal"
         self.lessons = load_lessons()
         self.lesson_index = 0
         self.step_index = 0
@@ -94,7 +102,9 @@ class LessonWindow(tk.Toplevel):
         middle = tk.Frame(body, bg=theme.BG)
         middle.pack(side="left", fill="y", padx=14)
         self.board_view = BoardView(
-            middle, size=520, on_click=self.on_square, theme_name=self.theme_name
+            middle, size=520, on_move=self._on_move, theme_name=self.theme_name,
+            piece_set=self.piece_set, animate=self.animate,
+            animation_speed=self.animation_speed,
         )
         self.board_view.pack()
         self.position_note = tk.Label(
@@ -224,6 +234,17 @@ class LessonWindow(tk.Toplevel):
         self.explain.config(state="disabled")
 
     # --------------------------------------------------------------- moves
+    def _on_move(self, frm: int, to: int, promotion=None) -> bool:
+        if self.closed or self.step_solved:
+            return False
+        if not any(
+            move.from_square == frm and move.to_square == to
+            for move in self.board.legal_moves
+        ):
+            return False
+        self._attempt(frm, to)
+        return True
+
     def on_square(self, square: int) -> None:
         if self.closed or self.step_solved:
             return
@@ -281,19 +302,25 @@ class LessonWindow(tk.Toplevel):
                 self.targets = []
                 return
 
+        before = self.board.copy()
         self.board.push(move)
         self.selected = None
         self.targets = []
         self.step_solved = True
-        self.board_view.show(self.board, move)
-        self.board_view.arrow = (move.from_square, move.to_square, theme.GREEN)
-        self.board_view.redraw()
+        self.board_view.animate_move(
+            before, move, self.board,
+            on_done=lambda: self._mark_correct(move),
+        )
         self._set_explain(step.get("explanation", f"{san} is correct."), "good")
         self.next_btn.config(state="normal")
         if self.step_index + 1 >= len(self.lessons[self.lesson_index]["steps"]):
             self.next_btn.config(text="Finish lesson")
         else:
             self.next_btn.config(text="Next step")
+
+    def _mark_correct(self, move: chess.Move) -> None:
+        self.board_view.arrow = (move.from_square, move.to_square, theme.GREEN)
+        self.board_view.redraw()
 
     # ------------------------------------------------------------ buttons
     def show_hint(self) -> None:

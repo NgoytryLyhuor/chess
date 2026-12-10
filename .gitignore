@@ -18,6 +18,9 @@ assets/pieces/*.png
 assets/preview.png
 assets/screenshot.png
 
+# synthesised on first use, never distributed
+assets/sounds/*.wav
+
 # your games and settings stay on your machine
 games/*.pgn
 data/profile.json

@@ -10,6 +10,7 @@ import chess
 from app import coach, theme
 from app.engine import win_percent
 from app.ui import BoardView, flat_button
+from app.widgets import EvalGraph
 
 
 def move_accuracy(win_loss: float) -> float:
@@ -130,6 +131,14 @@ class ReviewWindow(tk.Toplevel):
         self.profile = profile
         self.on_practise = on_practise
         self.theme_name = theme_name
+        if profile is not None:
+            self.piece_set = profile.setting("piece_set", "Classic")
+            self.animate = bool(profile.setting("animations", True))
+            self.animation_speed = profile.setting("animation_speed", "normal")
+        else:
+            self.piece_set = "Classic"
+            self.animate = False
+            self.animation_speed = "normal"
         self.result_text = result_text
         self.engine_missing = engine_missing
         self.closed = False
@@ -149,7 +158,8 @@ class ReviewWindow(tk.Toplevel):
         left.pack(side="left", fill="y")
         self.board_view = BoardView(
             left, size=theme.BOARD_PX, theme_name=self.theme_name,
-            interactive=False,
+            interactive=False, piece_set=self.piece_set,
+            animate=self.animate, animation_speed=self.animation_speed,
         )
         self.board_view.flipped = self.human_color == chess.BLACK
         self.board_view.pack()
@@ -179,6 +189,9 @@ class ReviewWindow(tk.Toplevel):
             font=theme.FONT_SM, justify="left", anchor="w", wraplength=480,
         )
         self.summary.pack(fill="x", padx=14, pady=(0, 8))
+
+        self.graph = EvalGraph(right, on_select=self.select, height=118)
+        self.graph.pack(fill="x", padx=14, pady=(0, 8))
 
         table_frame = tk.Frame(right, bg=theme.PANEL)
         table_frame.pack(fill="both", expand=True, padx=14)
@@ -259,6 +272,16 @@ class ReviewWindow(tk.Toplevel):
                 )
             self.table.insert("end", "\n")
         self.table.config(state="disabled")
+        self._render_graph()
+
+    def _render_graph(self) -> None:
+        points: list[float] = []
+        start = self.evals.get(0)
+        points.append(win_percent(start["cp"]) if start else 50.0)
+        for row in self.rows:
+            evaluation = row.get("eval_after")
+            points.append(win_percent(evaluation["cp"]) if evaluation else 50.0)
+        self.graph.set_values(points, self.selected_ply)
 
     def _render_summary(self) -> None:
         human = self.stats["human"]
@@ -288,6 +311,7 @@ class ReviewWindow(tk.Toplevel):
             return
         ply = max(0, min(len(self.rows), ply))
         self.selected_ply = ply
+        self.graph.set_selected(ply)
         if ply == 0:
             self.board_view.show(chess.Board(), None)
             self._set_note("Starting position.")

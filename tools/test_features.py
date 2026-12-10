@@ -58,7 +58,7 @@ def pump_until(root, predicate, seconds: float) -> bool:
 
 def main() -> int:
     root = tk.Tk()
-    app = App(root)
+    app = App(root, animate=False, bot_speed="instant")
     ok = pump_until(root, lambda: app.worker.ready.is_set(), 20)
     check(ok and app.worker.error is None, "engine started")
     if not ok or app.worker.error is not None:

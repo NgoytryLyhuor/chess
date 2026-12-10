@@ -64,7 +64,7 @@ def test_ladder():
 
 
 def test_black_and_mate(root):
-    app = App(root)
+    app = App(root, animate=False, bot_speed="instant")
     while not app.worker.ready.is_set():
         pump(root, 0.1)
     pump(root, 0.5)

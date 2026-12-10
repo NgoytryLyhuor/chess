@@ -7,6 +7,7 @@ import tkinter as tk
 from app import theme
 from app.bots import BOTS
 from app.ui import flat_button
+from app.widgets import RatingGraph
 
 
 class StatsWindow(tk.Toplevel):
@@ -39,11 +40,17 @@ class StatsWindow(tk.Toplevel):
 
         body = tk.Frame(self, bg=theme.BG)
         body.pack(fill="both", expand=True, padx=14, pady=14)
+        graph_wrap = tk.Frame(body, bg=theme.PANEL)
+        graph_wrap.pack(fill="x", pady=(0, 10))
+        self.graph = RatingGraph(graph_wrap, height=150)
+        self.graph.pack(fill="x", padx=10, pady=10)
+        lower = tk.Frame(body, bg=theme.BG)
+        lower.pack(fill="both", expand=True)
         self.text = tk.Text(
-            body, bg=theme.PANEL, fg=theme.TEXT, font=theme.FONT_MONO,
+            lower, bg=theme.PANEL, fg=theme.TEXT, font=theme.FONT_MONO,
             relief="flat", wrap="none", padx=14, pady=12, state="disabled",
         )
-        scroll = tk.Scrollbar(body, command=self.text.yview)
+        scroll = tk.Scrollbar(lower, command=self.text.yview)
         self.text.configure(yscrollcommand=scroll.set)
         self.text.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
@@ -107,3 +114,8 @@ class StatsWindow(tk.Toplevel):
                     tag,
                 )
         self.text.config(state="disabled")
+        points = [
+            int(item.get("rating", rating))
+            for item in data.get("history", [])
+        ][-60:]
+        self.graph.set_values(points)
